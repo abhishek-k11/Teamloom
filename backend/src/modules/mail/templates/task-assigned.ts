@@ -1,3 +1,5 @@
+import { escapeHtml } from '../utils/escape-html';
+
 interface TaskAssignedTemplateData {
   recipientName?: string;
   taskTitle: string;
@@ -22,7 +24,7 @@ export function taskAssignedTemplate(data: TaskAssignedTemplateData): { html: st
   const assigner = data.assignerName || 'Someone';
   const priorityColor = priorityColors[data.priority] || '#626F86';
   const description = data.taskDescription
-    ? `<p style="margin:0 0 16px;color:#44546F;font-size:14px;line-height:1.6;">${data.taskDescription}</p>`
+    ? `<p style="margin:0 0 16px;color:#44546F;font-size:14px;line-height:1.6;">${escapeHtml(data.taskDescription)}</p>`
     : '';
   const dueDateRow = data.dueDate
     ? `<tr><td style="padding:8px 0;color:#626F86;font-size:13px;width:100px;">Due Date</td><td style="padding:8px 0;color:#172B4D;font-size:13px;font-weight:500;">${data.dueDate}</td></tr>`
@@ -47,22 +49,22 @@ export function taskAssignedTemplate(data: TaskAssignedTemplateData): { html: st
           </tr>
           <tr>
             <td style="padding:40px;">
-              <p style="margin:0 0 16px;color:#172B4D;font-size:15px;line-height:1.6;">${greeting}</p>
+              <p style="margin:0 0 16px;color:#172B4D;font-size:15px;line-height:1.6;">${escapeHtml(greeting)}</p>
               <p style="margin:0 0 24px;color:#172B4D;font-size:15px;line-height:1.6;">
-                ${assigner} assigned you a task in <strong>${data.organizationName}</strong>.
+                ${escapeHtml(assigner)} assigned you a task in <strong>${escapeHtml(data.organizationName)}</strong>.
               </p>
               <!-- Task card -->
               <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7f8f9;border-radius:8px;border:1px solid #DCDFE4;margin-bottom:24px;">
                 <tr>
                   <td style="padding:20px;">
-                    <h2 style="margin:0 0 12px;color:#172B4D;font-size:16px;font-weight:600;">${data.taskTitle}</h2>
+                    <h2 style="margin:0 0 12px;color:#172B4D;font-size:16px;font-weight:600;">${escapeHtml(data.taskTitle)}</h2>
                     ${description}
                     <table width="100%" cellpadding="0" cellspacing="0">
-                      ${data.projectName ? `<tr><td style="padding:8px 0;color:#626F86;font-size:13px;width:100px;">Project</td><td style="padding:8px 0;color:#172B4D;font-size:13px;font-weight:500;">${data.projectName}</td></tr>` : ''}
+                      ${data.projectName ? `<tr><td style="padding:8px 0;color:#626F86;font-size:13px;width:100px;">Project</td><td style="padding:8px 0;color:#172B4D;font-size:13px;font-weight:500;">${escapeHtml(data.projectName)}</td></tr>` : ''}
                       <tr>
                         <td style="padding:8px 0;color:#626F86;font-size:13px;width:100px;">Priority</td>
                         <td style="padding:8px 0;">
-                          <span style="display:inline-block;background-color:${priorityColor}15;color:${priorityColor};font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;text-transform:uppercase;">${data.priority}</span>
+                          <span style="display:inline-block;background-color:${priorityColor}15;color:${priorityColor};font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;text-transform:uppercase;">${escapeHtml(data.priority)}</span>
                         </td>
                       </tr>
                       ${dueDateRow}

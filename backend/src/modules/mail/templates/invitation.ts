@@ -1,3 +1,5 @@
+import { escapeHtml } from '../utils/escape-html';
+
 interface InvitationTemplateData {
   recipientName?: string;
   organizationName: string;
@@ -31,9 +33,9 @@ export function invitationTemplate(data: InvitationTemplateData): { html: string
           <!-- Body -->
           <tr>
             <td style="padding:40px;">
-              <p style="margin:0 0 16px;color:#172B4D;font-size:15px;line-height:1.6;">${greeting}</p>
+              <p style="margin:0 0 16px;color:#172B4D;font-size:15px;line-height:1.6;">${escapeHtml(greeting)}</p>
               <p style="margin:0 0 24px;color:#172B4D;font-size:15px;line-height:1.6;">
-                ${inviter} invited you to join <strong>${data.organizationName}</strong> as a <strong>${data.role}</strong>.
+                ${escapeHtml(inviter)} invited you to join <strong>${escapeHtml(data.organizationName)}</strong> as a <strong>${escapeHtml(data.role)}</strong>.
               </p>
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { BrandMark } from '@/components/brand-mark';
 import { Button } from '@/components/ui/button';
 import { IconPlus, IconFolder, IconUsers, IconGlobe } from '@/components/icons';
@@ -51,18 +50,7 @@ export function NoOrganizationState() {
               <Button size="lg" leftIcon={<IconPlus className="h-4 w-4" />} onClick={() => setModalOpen(true)}>
                 Create workspace
               </Button>
-              <Link href="/organizations">
-                <Button variant="secondary" size="lg">
-                  Learn more
-                </Button>
-              </Link>
             </div>
-            <p className="mt-4 text-xs text-neutral-500">
-              Prefer to explore first?{' '}
-              <Link href="/organizations" className="font-medium text-primary-600 hover:text-primary-700">
-                View workspace settings
-              </Link>
-            </p>
           </div>
         </div>
 

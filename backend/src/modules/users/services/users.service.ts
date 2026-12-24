@@ -19,6 +19,10 @@ export class UsersService {
     return this.usersRepository.findByEmail(email);
   }
 
+  async findByEmailWithPassword(email: string): Promise<User | null> {
+    return this.usersRepository.findByEmailWithPassword(email);
+  }
+
   async existsByEmail(email: string): Promise<boolean> {
     return this.usersRepository.existsByEmail(email);
   }

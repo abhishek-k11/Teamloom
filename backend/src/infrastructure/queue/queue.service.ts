@@ -1,37 +1,27 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { IQueueService, JobOptions } from './queue.interface';
+import { IQueueService, QueueJobs } from './queue.interface';
 
-export const ACTIVITY_QUEUE = 'ACTIVITY_QUEUE';
-export const NOTIFICATIONS_QUEUE = 'NOTIFICATIONS_QUEUE';
+export const EMAILS_QUEUE = 'EMAILS_QUEUE';
 
 @Injectable()
 export class QueueService implements IQueueService {
   private readonly logger = new Logger(QueueService.name);
 
-  constructor(
-    @Inject(ACTIVITY_QUEUE) private readonly activityQueue: Queue,
-    @Inject(NOTIFICATIONS_QUEUE) private readonly notificationsQueue: Queue,
-  ) {}
+  constructor(@Inject(EMAILS_QUEUE) private readonly emailsQueue: Queue) {}
 
-  async addJob<T>(name: string, data: T, opts?: JobOptions): Promise<void> {
-    const queue = this.resolveQueue(name);
-
-    await queue.add(name, data, {
-      delay: opts?.delay,
-      attempts: opts?.attempts ?? 3,
-      priority: opts?.priority,
-      backoff: {
-        type: 'exponential',
-        delay: 1000,
-      },
+  /** Jobs wait here until a worker runs, and are tried again if they fail. */
+  async addJob<N extends keyof QueueJobs>(
+    name: N,
+    data: QueueJobs[N],
+  ): Promise<void> {
+    await this.emailsQueue.add(name, data, {
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 10_000 },
+      removeOnComplete: true,
+      removeOnFail: 100,
     });
 
     this.logger.debug(`Job enqueued: ${name}`);
-  }
-
-  private resolveQueue(name: string): Queue {
-    if (name.startsWith('notification')) return this.notificationsQueue;
-    return this.activityQueue;
   }
 }

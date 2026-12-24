@@ -1,15 +1,14 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { EventEmitterModule } from '@nestjs/event-emitter';
 import { LoggerModule } from 'nestjs-pino';
 import {
   databaseConfig,
   redisConfig,
   authConfig,
   billingConfig,
+  mailConfig,
   envValidationSchema,
 } from './config';
-import { DatabaseModule } from './infrastructure/database/database.module';
 import { RedisModule } from './infrastructure/redis';
 import { QueueWorkerModule } from './infrastructure/queue';
 
@@ -17,7 +16,7 @@ import { QueueWorkerModule } from './infrastructure/queue';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, redisConfig, authConfig, billingConfig],
+      load: [databaseConfig, redisConfig, authConfig, billingConfig, mailConfig],
       validationSchema: envValidationSchema,
       validationOptions: { abortEarly: false },
     }),
@@ -30,13 +29,6 @@ import { QueueWorkerModule } from './infrastructure/queue';
             : undefined,
         autoLogging: false,
       },
-    }),
-
-    DatabaseModule,
-
-    EventEmitterModule.forRoot({
-      wildcard: true,
-      delimiter: '.',
     }),
 
     RedisModule,

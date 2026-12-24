@@ -44,7 +44,6 @@ export default function ProjectDetailPage({
   // The filters are only visible, and so only applied, in the table view
   const hasFilters = viewMode === 'table' && !!(taskStatusFilter || taskPriorityFilter);
   const { data: tasksData, isLoading: tasksLoading } = useTasksByProject(id, {
-    limit: 100,
     status: (hasFilters && taskStatusFilter) || undefined,
     priority: (hasFilters && taskPriorityFilter) || undefined,
   });

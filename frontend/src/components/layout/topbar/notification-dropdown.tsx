@@ -11,6 +11,7 @@ const ROUTE_MAP: Record<string, (id: string) => string> = {
   task: () => `/tasks`,
   project: (id) => `/projects/${id}`,
   organization: () => '/organizations',
+  billing: () => '/billing',
   notification: () => '/activity',
 };
 
@@ -19,6 +20,7 @@ const TYPE_ICONS: Record<string, { bg: string; emoji: string }> = {
   task_updated: { bg: 'bg-warning-100', emoji: '\u{270F}\u{FE0F}' },
   member_joined: { bg: 'bg-success-100', emoji: '\u{1F44B}' },
   member_invited: { bg: 'bg-purple-100', emoji: '\u{2709}\u{FE0F}' },
+  payment_failed: { bg: 'bg-danger-100', emoji: '\u{1F4B3}' },
   default: { bg: 'bg-neutral-100', emoji: '\u{1F514}' },
 };
 
@@ -29,9 +31,10 @@ export function NotificationDropdown() {
   useClickOutside(ref, close);
   const router = useRouter();
 
-  const { notifications, unreadCount, markAllRead } = useNotificationStore();
+  const { notifications, unreadCount, markAllRead, markRead } = useNotificationStore();
 
-  function handleClick(entityType?: string, entityId?: string) {
+  function handleClick(id: string, entityType?: string, entityId?: string) {
+    markRead(id);
     if (entityType && entityId) {
       const getRoute = ROUTE_MAP[entityType];
       if (getRoute) {
@@ -92,7 +95,7 @@ export function NotificationDropdown() {
                 return (
                   <button
                     key={n.id}
-                    onClick={() => handleClick(n.entityType, n.entityId)}
+                    onClick={() => handleClick(n.id, n.entityType, n.entityId)}
                     className={`flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-neutral-50 border-b border-neutral-50 last:border-0 ${
                       !n.read ? 'bg-primary-50/40' : ''
                     }`}

@@ -6,6 +6,7 @@ import {
   type CreateProjectPayload,
   type UpdateProjectPayload,
 } from '@/lib/api/projects.api';
+import { everyPage } from '@/lib/api/every-page';
 import { useOrgWorkspaceContext } from '@/features/organizations/hooks/useOrgWorkspaceContext';
 import type { PaginationParams } from '@/types';
 
@@ -23,6 +24,7 @@ function normalizeParams(params?: ProjectListParams): ProjectListParams | undefi
 
 export const projectKeys = {
   all: ['projects'] as const,
+  every: ['projects', 'every'] as const,
   list: (params?: ProjectListParams) => ['projects', 'list', normalizeParams(params)] as const,
   detail: (id: string) => ['projects', 'detail', id] as const,
 };
@@ -34,6 +36,16 @@ export function useProjects(params?: ProjectListParams) {
   return useQuery({
     queryKey: projectKeys.list(normalized),
     queryFn: () => projectsApi.list(normalized).then((r) => r.data),
+    enabled: hasValidOrgContext,
+  });
+}
+
+export function useAllProjects() {
+  const { hasValidOrgContext } = useOrgWorkspaceContext();
+
+  return useQuery({
+    queryKey: projectKeys.every,
+    queryFn: () => everyPage((paging) => projectsApi.list(paging)),
     enabled: hasValidOrgContext,
   });
 }

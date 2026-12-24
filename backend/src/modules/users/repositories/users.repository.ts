@@ -24,6 +24,15 @@ export class UsersRepository {
     return this.repo.findOne({ where: { email } });
   }
 
+  /** Only for checking a password at login. */
+  async findByEmailWithPassword(email: string): Promise<User | null> {
+    return this.repo
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
   async existsByEmail(email: string): Promise<boolean> {
     return this.repo.existsBy({ email });
   }

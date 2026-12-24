@@ -99,7 +99,7 @@ export function ProfileSettingsForm() {
                 <span className="text-sm font-medium text-neutral-700">{user.email}</span>
               </div>
               <p className="mt-1 text-[11px] text-neutral-400">
-                Email change requires verification — contact support if you need to update it.
+                This is the email you sign in with. It can&apos;t be changed.
               </p>
             </div>
             <div>

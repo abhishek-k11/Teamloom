@@ -55,9 +55,7 @@ export default function DashboardPage() {
     isLoading: tasksLoading,
     isError: tasksError,
     refetch: refetchTasks,
-  } = useTasks({
-    limit: 100,
-  });
+  } = useTasks();
 
   const { data: activityData } = useActivity({ limit: 10 });
   const { data: members, isLoading: membersLoading } = useOrgMembers();

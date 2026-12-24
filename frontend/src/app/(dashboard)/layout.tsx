@@ -1,6 +1,7 @@
 'use client';
 
 import { useSessionGuard } from '@/features/auth/hooks/useSessionGuard';
+import { useSavedNotifications } from '@/hooks/useSavedNotifications';
 import { useSocketEvents } from '@/hooks/useSocketEvents';
 import { DashboardShell } from '@/components/layout/dashboard-shell';
 
@@ -12,6 +13,7 @@ export default function DashboardLayout({
   const status = useSessionGuard('protected');
 
   useSocketEvents();
+  useSavedNotifications();
 
   if (status !== 'authenticated') {
     return (

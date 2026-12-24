@@ -36,13 +36,6 @@ export function SecuritySettingsCard({ user }: SecuritySettingsCardProps) {
           </div>
           <Badge variant="success">Enabled</Badge>
         </div>
-
-        <div className="rounded-xl border border-dashed border-neutral-200 bg-white px-4 py-4">
-          <p className="text-sm font-medium text-neutral-900">Connected accounts</p>
-          <p className="mt-1 text-[13px] text-neutral-500">
-            Google and GitHub sign-in will appear here when enabled for your workspace.
-          </p>
-        </div>
       </div>
     </SettingsSection>
   );

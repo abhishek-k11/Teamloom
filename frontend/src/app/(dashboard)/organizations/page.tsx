@@ -42,8 +42,8 @@ export default function OrganizationsPage() {
   const { data: currentOrg } = useCurrentOrganization();
   const { data: members } = useOrgMembers();
   const { data: pendingInvites } = usePendingInvites();
-  const { data: tasksData } = useTasks({ limit: 100 });
-  const { data: projectsData } = useProjects({ limit: 100 });
+  const { data: tasksData } = useTasks();
+  const { data: projectsData } = useProjects();
   const switchOrg = useSwitchOrganization();
   const currentRole = useCurrentOrgRole();
   const resendInvite = useResendInvite();
@@ -87,7 +87,7 @@ export default function OrganizationsPage() {
   const isAdmin = currentRole === Role.ADMIN;
   const memberCount = members?.length ?? 0;
   const pendingCount = pendingInvites?.length ?? 0;
-  const taskCount = tasksData?.data?.length ?? 0;
+  const taskCount = tasksData?.meta?.total ?? 0;
   const projectCount =
     projectsData?.meta?.total ?? projectsData?.data?.length ?? 0;
 

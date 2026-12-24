@@ -2,29 +2,22 @@ import { Module, Global } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
 import { REDIS_CLIENT } from '../redis';
-import { QueueService, ACTIVITY_QUEUE, NOTIFICATIONS_QUEUE } from './queue.service';
+import { QueueService, EMAILS_QUEUE } from './queue.service';
 import { QUEUE_SERVICE } from './queue.interface';
 
 @Global()
 @Module({
   providers: [
     {
-      provide: ACTIVITY_QUEUE,
+      provide: EMAILS_QUEUE,
       inject: [REDIS_CLIENT],
-      useFactory: (redis: Redis) =>
-        new Queue('activity', { connection: redis, prefix: 'bull' }),
-    },
-    {
-      provide: NOTIFICATIONS_QUEUE,
-      inject: [REDIS_CLIENT],
-      useFactory: (redis: Redis) =>
-        new Queue('notifications', { connection: redis, prefix: 'bull' }),
+      useFactory: (redis: Redis) => new Queue('emails', { connection: redis }),
     },
     {
       provide: QUEUE_SERVICE,
       useClass: QueueService,
     },
   ],
-  exports: [QUEUE_SERVICE, ACTIVITY_QUEUE, NOTIFICATIONS_QUEUE],
+  exports: [QUEUE_SERVICE],
 })
 export class QueueProducerModule {}

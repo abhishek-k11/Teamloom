@@ -22,7 +22,8 @@ export class NotificationsRepository {
   ): Promise<[Notification[], number]> {
     return this.repo.findAndCount({
       where: { userId },
-      relations: ['actor'],
+      relations: { actor: true },
+      select: { actor: { id: true, firstName: true, lastName: true } },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,

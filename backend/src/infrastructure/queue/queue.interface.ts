@@ -1,11 +1,14 @@
 export const QUEUE_SERVICE = 'QUEUE_SERVICE';
 
-export interface IQueueService {
-  addJob<T>(name: string, data: T, opts?: JobOptions): Promise<void>;
+/** Work handed to the worker process, by job name. */
+export interface QueueJobs {
+  'payment-failed-email': {
+    to: string;
+    organizationName: string;
+    gracePeriodEndsAt: string;
+  };
 }
 
-export interface JobOptions {
-  delay?: number;
-  attempts?: number;
-  priority?: number;
+export interface IQueueService {
+  addJob<N extends keyof QueueJobs>(name: N, data: QueueJobs[N]): Promise<void>;
 }

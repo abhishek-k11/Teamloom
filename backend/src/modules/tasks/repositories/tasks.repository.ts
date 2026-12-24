@@ -50,6 +50,7 @@ export class TasksRepository {
 
     return qb
       .orderBy('task.createdAt', 'DESC')
+      .addOrderBy('task.id', 'ASC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();
@@ -71,6 +72,7 @@ export class TasksRepository {
 
     return qb
       .orderBy('task.createdAt', 'DESC')
+      .addOrderBy('task.id', 'ASC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();

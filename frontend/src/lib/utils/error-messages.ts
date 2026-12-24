@@ -6,7 +6,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   TOKEN_EXPIRED: 'Your session has expired. Please sign in again.',
   UNAUTHORIZED: 'You are not authorized to perform this action.',
   EMAIL_ALREADY_EXISTS: 'An account with this email already exists.',
-  ACCOUNT_SUSPENDED: 'Your account has been suspended. Please contact support.',
+  ACCOUNT_SUSPENDED: 'Your account has been suspended.',
   REFRESH_TOKEN_INVALID: 'Your session has expired. Please sign in again.',
 
   // Organizations

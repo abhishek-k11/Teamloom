@@ -5,6 +5,7 @@ import { invitationTemplate } from './templates/invitation';
 import { taskAssignedTemplate } from './templates/task-assigned';
 import { verifyEmailTemplate } from './templates/verify-email';
 import { passwordResetTemplate } from './templates/password-reset';
+import { paymentFailedTemplate } from './templates/payment-failed';
 
 export interface InvitationEmailData {
   recipientEmail: string;
@@ -99,6 +100,28 @@ export class MailService {
     await this.send({
       to: data.to,
       subject: 'Reset your Teamloom password',
+      html,
+      text,
+    });
+  }
+
+  async sendPaymentFailedEmail(data: {
+    to: string;
+    organizationName: string;
+    gracePeriodEndsAt: string;
+  }): Promise<void> {
+    const { html, text } = paymentFailedTemplate({
+      organizationName: data.organizationName,
+      keepUntil: new Date(data.gracePeriodEndsAt).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+      billingUrl: `${this.frontendUrl}/billing`,
+    });
+    await this.send({
+      to: data.to,
+      subject: `Payment failed for ${data.organizationName}`,
       html,
       text,
     });

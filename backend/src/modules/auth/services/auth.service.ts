@@ -319,7 +319,7 @@ export class AuthService {
   async login(dto: LoginDto, device?: string, ip?: string) {
     const email = dto.email.trim().toLowerCase();
 
-    const user = await this.usersService.findByEmail(email);
+    const user = await this.usersService.findByEmailWithPassword(email);
     if (!user) {
       this.logger.warn(`Login attempt with unknown email`);
       throw new AppError(

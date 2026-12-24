@@ -16,7 +16,8 @@ export class User {
   @Index()
   email: string;
 
-  @Column({ name: 'password_hash' })
+  /** Left out of every query unless asked for, so no response can include it by accident. */
+  @Column({ name: 'password_hash', select: false })
   passwordHash: string;
 
   @Column({ name: 'first_name' })

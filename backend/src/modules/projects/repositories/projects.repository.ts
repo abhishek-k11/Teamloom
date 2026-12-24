@@ -38,7 +38,7 @@ export class ProjectsRepository {
 
     return this.repo.findAndCount({
       where,
-      order: { createdAt: 'DESC' },
+      order: { createdAt: 'DESC', id: 'ASC' },
       skip: (page - 1) * limit,
       take: limit,
     });

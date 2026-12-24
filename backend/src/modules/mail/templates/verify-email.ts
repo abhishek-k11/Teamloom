@@ -1,3 +1,5 @@
+import { escapeHtml } from '../utils/escape-html';
+
 export function verifyEmailTemplate(data: {
   firstName: string;
   verifyUrl: string;
@@ -14,7 +16,7 @@ export function verifyEmailTemplate(data: {
           <strong style="color:#fff;font-size:20px;">Teamloom</strong>
         </td></tr>
         <tr><td style="padding:32px;">
-          <p style="color:#172B4D;font-size:15px;line-height:1.6;margin:0 0 16px;">Hi ${data.firstName},</p>
+          <p style="color:#172B4D;font-size:15px;line-height:1.6;margin:0 0 16px;">Hi ${escapeHtml(data.firstName)},</p>
           <p style="color:#172B4D;font-size:15px;line-height:1.6;margin:0 0 24px;">Verify your email to activate your workspace.</p>
           <a href="${data.verifyUrl}" style="display:inline-block;background:#3F449C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Verify email</a>
           <p style="color:#626F86;font-size:13px;margin-top:24px;">This link expires in 24 hours.</p>

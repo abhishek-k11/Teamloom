@@ -43,7 +43,8 @@ export function connectSocket(token: string): Socket {
   });
 
   socket.on('auth_error', (data: { message: string }) => {
-    console.error('[Socket] Auth error:', data.message);
+    // Normal after a break: the login expired and is about to be renewed
+    console.debug('[Socket] Auth error:', data.message);
     disconnectSocket();
   });
 

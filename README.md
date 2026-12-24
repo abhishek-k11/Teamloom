@@ -195,7 +195,7 @@ npm run migration:run         # Create database tables
 npm run start:dev             # API on port 3000
 ```
 
-The background worker is optional in development. Run it in another terminal with `npm run start:worker:dev`.
+The background worker sends payment-failed emails and is optional in development. Run it in another terminal with `npm run start:worker:dev`.
 
 ### 3. Start the frontend
 
@@ -366,6 +366,7 @@ SMTP_PASS=your-mailtrap-pass
 | Admin invites a user     | Invited email address | Invitation with accept link                 |
 | Task assigned to user    | Assigned user's email | Task title, description, priority, due date |
 | Task reassigned          | Newly assigned user   | Same as above                               |
+| A subscription payment fails | Workspace admins | Date to update the card by, link to billing |
 
 When SMTP is not configured, emails are not sent. The API logs only the recipient and subject.
 
@@ -403,7 +404,7 @@ On Windows, one script checks everything, including a full Docker run with its o
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
-GitHub Actions runs the backend lint, security audit, tests, build and Docker image on every push to `main`.
+GitHub Actions checks and builds the backend and the frontend on every push to `main`, then publishes the backend Docker image.
 
 ---
 
@@ -523,14 +524,14 @@ Client -> Next.js -> NestJS API
 
 - All mutations emit domain events
 - Events consumed by: Activity Logger, WebSocket Broadcaster, Notification Creator, Email Sender
-- Background worker processes audit log asynchronously
+- The background worker sends payment-failed emails from a queue, and tries again if the mail server is down
 
 ---
 
 ## Known Limits
 
 - **No real payment has been made yet.** Billing is tested against a local stand-in for Stripe, so try it with a test key before taking real money.
-- **Test coverage is small.** Unit tests cover login token reuse, Stripe billing and plan limits only.
+- **Test coverage is small.** Unit tests cover login token reuse, Stripe billing, plan limits and workspace members only.
 
 ---
 

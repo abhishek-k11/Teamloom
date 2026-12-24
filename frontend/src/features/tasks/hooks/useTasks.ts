@@ -6,6 +6,7 @@ import {
   type CreateTaskPayload,
   type UpdateTaskPayload,
 } from '@/lib/api/tasks.api';
+import { everyPage } from '@/lib/api/every-page';
 import { useOrgWorkspaceContext } from '@/features/organizations/hooks/useOrgWorkspaceContext';
 import type { TaskFilters, Task, ApiResponse } from '@/types';
 
@@ -34,7 +35,7 @@ export function useTasks(filters?: TaskFilters) {
 
   return useQuery({
     queryKey: taskKeys.list(normalized),
-    queryFn: () => tasksApi.listAll(normalized).then((r) => r.data),
+    queryFn: () => everyPage((paging) => tasksApi.listAll({ ...normalized, ...paging })),
     enabled: hasValidOrgContext,
   });
 }
@@ -46,7 +47,7 @@ export function useTasksByProject(projectId: string, filters?: TaskFilters) {
   return useQuery({
     queryKey: taskKeys.byProject(projectId, normalized),
     queryFn: () =>
-      tasksApi.listByProject(projectId, normalized).then((r) => r.data),
+      everyPage((paging) => tasksApi.listByProject(projectId, { ...normalized, ...paging })),
     enabled: !!projectId && hasValidOrgContext,
   });
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '@/features/tasks/hooks/useTasks';
 import { useCurrentOrgRole, useOrgMembers } from '@/features/organizations/hooks/useOrganizations';
-import { useProjects } from '@/features/projects/hooks/useProjects';
+import { useAllProjects } from '@/features/projects/hooks/useProjects';
 import { useOptionalDashboardModals } from '@/components/layout/dashboard-modals-context';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
   const currentRole = useCurrentOrgRole();
   const currentUserId = useAuthStore((s) => s.user?.id);
   const { data: members } = useOrgMembers();
-  const { data: projectsData } = useProjects({ limit: 100 });
+  const { data: projectsData } = useAllProjects();
   const projects = projectsData?.data;
 
   const projectSelectOptions = useMemo(() => {

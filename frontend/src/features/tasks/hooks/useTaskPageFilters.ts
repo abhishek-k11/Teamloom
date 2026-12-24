@@ -33,7 +33,7 @@ export function useTaskPageFilters() {
   const dueParam = searchParams.get('due');
 
   const apiFilters: TaskFilters = useMemo(() => {
-    const f: TaskFilters = { limit: 100 };
+    const f: TaskFilters = {};
     if (statusParam && STATUS_MAP[statusParam]) {
       f.status = STATUS_MAP[statusParam];
     }
