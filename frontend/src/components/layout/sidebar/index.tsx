@@ -13,8 +13,12 @@ import {
   IconUsers,
   IconActivity,
   IconSettings,
+  IconCreditCard,
   IconSearch,
 } from '@/components/icons';
+import { useBillingOverview } from '@/features/billing/hooks/useBilling';
+import { useCurrentOrgRole } from '@/features/organizations/hooks/useOrganizations';
+import { Role } from '@/types';
 import { useCommandPalette } from '@/features/command/use-command-palette';
 import { matchTasksSubNav } from '@/features/tasks/lib/task-subnav-match';
 
@@ -61,6 +65,7 @@ const navigation = [
         ],
       },
       { href: '/activity', label: 'Activity', icon: IconActivity, exact: false },
+      { href: '/billing', label: 'Billing', icon: IconCreditCard, exact: false },
       {
         href: '/settings',
         label: 'Settings',
@@ -79,6 +84,8 @@ export function Sidebar() {
   const searchParams = useSearchParams();
   const { sidebarOpen, setSidebarOpen } = useUIStore();
   const { open: openPalette } = useCommandPalette();
+  const { data: billing } = useBillingOverview();
+  const isAdmin = useCurrentOrgRole() === Role.ADMIN;
 
   function closeMobileSidebar() {
     setSidebarOpen(false);
@@ -160,18 +167,24 @@ export function Sidebar() {
           ))}
         </nav>
 
-        {/* Footer */}
-        <div className="shrink-0 border-t border-neutral-100 p-4">
-          <div className="rounded-xl bg-primary-50 p-3.5">
-            <p className="text-xs font-semibold text-primary-800">Teamloom Pro</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-primary-700">
-              Unlock advanced analytics, automations, and more.
-            </p>
-            <button className="mt-2.5 w-full rounded-lg bg-primary-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-primary-700 cursor-pointer">
-              Upgrade Now
-            </button>
+        {/* Only admins can change the plan */}
+        {isAdmin && billing?.currentPlanId === 'free' && (
+          <div className="shrink-0 border-t border-neutral-100 p-4">
+            <div className="rounded-xl bg-primary-50 p-3.5">
+              <p className="text-xs font-semibold text-primary-800">Teamloom Pro</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-primary-700">
+                Room for more projects and people.
+              </p>
+              <Link
+                href="/billing"
+                onClick={closeMobileSidebar}
+                className="mt-2.5 block w-full rounded-lg bg-primary-600 px-3 py-1.5 text-center text-[11px] font-semibold text-white transition-colors hover:bg-primary-700"
+              >
+                Upgrade now
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
       </aside>
     </>
   );

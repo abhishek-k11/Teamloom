@@ -3,7 +3,7 @@ import { BillingService } from '../services/billing.service';
 import { SubscriptionService } from '../services/subscription.service';
 import { UsageService } from '../services/usage.service';
 import { PlanRepository } from '../repositories/plan.repository';
-import { CreateCheckoutSessionDto } from '../dto';
+import { CreateCheckoutSessionDto, SyncBillingDto } from '../dto';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { OrgScoped } from '../../../common/decorators/org-scoped.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
@@ -18,6 +18,22 @@ export class BillingController {
     private readonly usageService: UsageService,
     private readonly planRepository: PlanRepository,
   ) {}
+
+  @OrgScoped()
+  @Get('overview')
+  async getOverview(@CurrentUser() user: RequestContext) {
+    return this.billingService.getOverview(user.organizationId!);
+  }
+
+  @OrgScoped()
+  @Roles(Role.ADMIN)
+  @Post('sync')
+  async sync(@CurrentUser() user: RequestContext, @Body() dto: SyncBillingDto) {
+    return this.billingService.syncFromStripe(
+      user.organizationId!,
+      dto.sessionId,
+    );
+  }
 
   @OrgScoped()
   @Get('plans')

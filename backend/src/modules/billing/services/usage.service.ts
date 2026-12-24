@@ -69,6 +69,25 @@ export class UsageService {
   }
 
   /**
+   * What the plan limits are checked against, counted from the source tables.
+   * Pending invites take a seat, or a team could invite past its limit.
+   */
+  async countForLimits(organizationId: string): Promise<{
+    projects: number;
+    members: number;
+    pendingInvites: number;
+  }> {
+    const [row] = await this.dataSource.query(
+      `SELECT
+         (SELECT count(*) FROM projects WHERE organization_id = $1 AND deleted_at IS NULL)::int AS projects,
+         (SELECT count(*) FROM memberships WHERE organization_id = $1)::int AS members,
+         (SELECT count(*) FROM invites WHERE organization_id = $1 AND used_at IS NULL AND expires_at > $2)::int AS "pendingInvites"`,
+      [organizationId, new Date()],
+    );
+    return row;
+  }
+
+  /**
    * Hard reconciliation: COUNT(*) from source tables → overwrite counters.
    * Usage table is derived, not authoritative.
    */

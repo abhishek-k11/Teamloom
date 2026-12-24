@@ -112,6 +112,7 @@ export function useCreateInvite() {
     mutationFn: (payload: CreateInvitePayload) =>
       organizationsApi.createInvite(payload),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
       queryClient.invalidateQueries({ queryKey: orgKeys.invites });
       queryClient.invalidateQueries({ queryKey: orgKeys.members });
     },

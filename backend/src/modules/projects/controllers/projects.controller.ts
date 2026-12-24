@@ -14,6 +14,7 @@ import { CreateProjectDto, UpdateProjectDto, ListProjectsDto } from '../dto';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { OrgScoped } from '../../../common/decorators/org-scoped.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
+import { RequireLimit } from '../../billing/decorators/require-limit.decorator';
 import { RequestContext } from '../../../shared/interfaces';
 import { Role } from '../../../shared/enums';
 
@@ -22,6 +23,7 @@ export class ProjectsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   @OrgScoped()
+  @RequireLimit('projects')
   @Post()
   async create(
     @CurrentUser() user: RequestContext,

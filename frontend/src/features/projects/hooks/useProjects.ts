@@ -54,6 +54,7 @@ export function useCreateProject() {
   return useMutation({
     mutationFn: (payload: CreateProjectPayload) => projectsApi.create(payload),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
     },
   });
@@ -80,6 +81,7 @@ export function useDeleteProject() {
     onSuccess: () => {
       // Its tasks disappear with it
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
     },
   });

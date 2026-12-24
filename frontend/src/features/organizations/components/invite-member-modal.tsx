@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCreateInvite } from '@/features/organizations/hooks/useOrganizations';
+import { PlanLimitNotice, isPlanError } from '@/features/billing/components/plan-limit-notice';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,8 +21,6 @@ function getInviteErrorMessage(error: Error): string {
         return 'This user is already a member of the organization.';
       case 'INSUFFICIENT_ROLE':
         return 'You need admin access to invite members.';
-      case 'PLAN_LIMIT_EXCEEDED':
-        return 'Your plan has reached the member limit.';
       case 'INVITE_ALREADY_USED':
         return error.message;
       case 'VALIDATION_ERROR':
@@ -64,9 +63,13 @@ export function InviteMemberModal({ isOpen, onClose }: InviteMemberModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Invite member">
       {createInvite.error && !sentTo && (
-        <div className="mb-4 rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700">
-          {getInviteErrorMessage(createInvite.error)}
-        </div>
+        isPlanError(createInvite.error) ? (
+          <PlanLimitNotice error={createInvite.error} onNavigate={handleClose} />
+        ) : (
+          <div className="mb-4 rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700">
+            {getInviteErrorMessage(createInvite.error)}
+          </div>
+        )
       )}
 
       {sentTo ? (

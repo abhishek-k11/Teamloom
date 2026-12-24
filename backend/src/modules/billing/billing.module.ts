@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { BillingController } from './controllers/billing.controller';
@@ -21,6 +21,8 @@ import { Subscription } from './entities/subscription.entity';
 import { OrganizationUsage } from './entities/organization-usage.entity';
 import { ProcessedWebhook } from './entities/processed-webhook.entity';
 
+// Global so any module can use @RequireLimit without importing billing
+@Global()
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -47,6 +49,6 @@ import { ProcessedWebhook } from './entities/processed-webhook.entity';
     PlanGuard,
     LimitGuard,
   ],
-  exports: [SubscriptionService, UsageService],
+  exports: [SubscriptionService, UsageService, StripeService],
 })
 export class BillingModule {}

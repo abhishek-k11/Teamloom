@@ -33,6 +33,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   FEATURE_NOT_AVAILABLE: 'This feature is not available on your current plan.',
   SUBSCRIPTION_INACTIVE: 'Your subscription is inactive.',
 
+  BILLING_NOT_CONFIGURED: 'Payments are not set up on this server yet.',
+  BILLING_PROVIDER_ERROR: 'Stripe could not complete the request. Nothing was charged. Please try again.',
+  ALREADY_SUBSCRIBED: 'This workspace already has a paid plan. Use Manage billing to change it.',
+
   // Network
   TIMEOUT: 'The request timed out. Please try again.',
   NETWORK_ERROR: 'Unable to connect. Please check your internet connection.',

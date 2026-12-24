@@ -5,6 +5,8 @@ export default registerAs('billing', () => ({
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
   stripePriceIdPro: process.env.STRIPE_PRICE_ID_PRO || '',
   stripePriceIdEnterprise: process.env.STRIPE_PRICE_ID_ENTERPRISE || '',
-  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+  stripePortalConfigurationId:
+    process.env.STRIPE_PORTAL_CONFIGURATION_ID || '',
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3001',
   gracePeriodDays: 7,
 }));

@@ -134,6 +134,8 @@ export class SubscriptionService {
   }
 
   private isSubscriptionActive(sub: Subscription): boolean {
+    // Free needs no payment, including after a paid plan was canceled
+    if (sub.planId === PLAN_FREE) return true;
     if (['active', 'trialing'].includes(sub.status)) return true;
     if (
       sub.status === 'past_due' &&

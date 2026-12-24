@@ -24,7 +24,8 @@
     "migration:generate": "npm run typeorm -- migration:generate -d src/infrastructure/database/typeorm.config.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/infrastructure/database/typeorm.config.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/infrastructure/database/typeorm.config.ts",
-    "seed:demo": "ts-node src/seed-demo.ts"
+    "seed:demo": "ts-node src/seed-demo.ts",
+    "stripe:setup": "ts-node src/stripe-setup.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.19",

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCreateProject } from '@/features/projects/hooks/useProjects';
+import { PlanLimitNotice } from '@/features/billing/components/plan-limit-notice';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -48,9 +49,7 @@ export function CreateProjectModal({ isOpen, onClose }: CreateProjectModalProps)
       }
     >
       {createProject.error && (
-        <div className="mb-4 rounded-lg bg-red-50 border border-red-100 p-3 text-sm text-red-700">
-          Failed to create project. Please try again.
-        </div>
+        <PlanLimitNotice error={createProject.error} onNavigate={onClose} />
       )}
 
       <form id="create-project-form" onSubmit={handleSubmit} className="space-y-4">

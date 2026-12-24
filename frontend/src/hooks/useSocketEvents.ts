@@ -10,6 +10,7 @@ import type { RealtimeEvent, Task, ApiResponse } from '@/types';
 import { taskKeys } from '@/features/tasks/hooks/useTasks';
 import { projectKeys } from '@/features/projects/hooks/useProjects';
 import { orgKeys } from '@/features/organizations/hooks/useOrganizations';
+import { billingKeys } from '@/features/billing/hooks/useBilling';
 
 /**
  * Core realtime bridge: socket events → cache updates + notifications.
@@ -46,6 +47,7 @@ export function useSocketEvents() {
         queryClient.invalidateQueries({ queryKey: taskKeys.all });
         queryClient.invalidateQueries({ queryKey: projectKeys.all });
         queryClient.invalidateQueries({ queryKey: orgKeys.members });
+        queryClient.invalidateQueries({ queryKey: billingKeys.all });
         queryClient.invalidateQueries({ queryKey: ['activity'] });
       }
       hasConnectedBefore.current = true;
@@ -108,6 +110,7 @@ export function useSocketEvents() {
         case SocketEvents.PROJECT_UPDATED:
         case SocketEvents.PROJECT_DELETED:
           queryClient.invalidateQueries({ queryKey: projectKeys.all });
+          queryClient.invalidateQueries({ queryKey: billingKeys.all });
           if (event.entityId) {
             queryClient.invalidateQueries({ queryKey: projectKeys.detail(event.entityId) });
           }
@@ -116,11 +119,13 @@ export function useSocketEvents() {
         case SocketEvents.MEMBER_INVITED:
         case SocketEvents.MEMBER_JOINED:
           queryClient.invalidateQueries({ queryKey: orgKeys.members });
+          queryClient.invalidateQueries({ queryKey: billingKeys.all });
           break;
 
         case SocketEvents.SUBSCRIPTION_CREATED:
         case SocketEvents.SUBSCRIPTION_UPDATED:
         case SocketEvents.SUBSCRIPTION_CANCELED:
+          queryClient.invalidateQueries({ queryKey: billingKeys.all });
           break;
       }
 

@@ -22,6 +22,7 @@ export function getNavigationCommands(): Command[] {
     { id: 'nav-tasks', label: 'Go to Tasks', group: 'navigation', run: (ctx) => ctx.navigate('/tasks') },
     { id: 'nav-organizations', label: 'Go to Organizations', group: 'navigation', run: (ctx) => ctx.navigate('/organizations') },
     { id: 'nav-activity', label: 'Go to Activity', group: 'navigation', run: (ctx) => ctx.navigate('/activity') },
+    { id: 'nav-billing', label: 'Go to Billing', group: 'navigation', run: (ctx) => ctx.navigate('/billing') },
     { id: 'nav-settings', label: 'Go to Settings', group: 'navigation', run: (ctx) => ctx.navigate('/settings') },
   ];
 }

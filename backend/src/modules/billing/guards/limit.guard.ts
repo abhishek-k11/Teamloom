@@ -1,6 +1,8 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { StripeService } from '../services/stripe.service';
 import { SubscriptionService } from '../services/subscription.service';
+import { UsageService } from '../services/usage.service';
 import { REQUIRE_LIMIT_KEY } from '../decorators/require-limit.decorator';
 import { IS_PUBLIC_KEY } from '../../../common/decorators/public.decorator';
 import { AppError } from '../../../shared/errors/app-error';
@@ -12,17 +14,13 @@ const metricToEntitlementLimit: Record<string, keyof Entitlements> = {
   members: 'maxMembers',
 };
 
-const metricToUsageField: Record<string, keyof Entitlements['usage']> = {
-  projects: 'projects',
-  members: 'members',
-  tasks: 'tasks',
-};
-
 @Injectable()
 export class LimitGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly subscriptionService: SubscriptionService,
+    private readonly usageService: UsageService,
+    private readonly stripeService: StripeService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,6 +35,9 @@ export class LimitGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (!metric) return true;
+
+    // Without payments nobody could upgrade, so nothing is limited
+    if (!this.stripeService.isConfigured) return true;
 
     const request = context.switchToHttp().getRequest();
     const orgId = request.user?.organizationId;
@@ -53,12 +54,14 @@ export class LimitGuard implements CanActivate {
     }
 
     const limitKey = metricToEntitlementLimit[metric];
-    const usageKey = metricToUsageField[metric];
-
-    if (!limitKey || !usageKey) return true;
+    if (!limitKey) return true;
 
     const limit = entitlements[limitKey] as number;
-    const current = entitlements.usage[usageKey];
+    const usage = await this.usageService.countForLimits(orgId);
+    const current =
+      metric === 'members'
+        ? usage.members + usage.pendingInvites
+        : usage.projects;
 
     if (current >= limit) {
       throw new AppError(

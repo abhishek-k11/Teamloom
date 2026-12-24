@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { IBillingProvider } from '../interfaces/billing-provider.interface';
+import { AppError } from '../../../shared/errors/app-error';
+import { ErrorCodes } from '../../../shared/errors/error-codes';
 
 @Injectable()
 export class StripeService implements IBillingProvider {
@@ -24,9 +26,17 @@ export class StripeService implements IBillingProvider {
 
   private get stripe(): InstanceType<typeof Stripe> {
     if (!this.client) {
-      throw new Error('Stripe is not configured (STRIPE_SECRET_KEY is empty)');
+      throw new AppError(
+        ErrorCodes.BILLING_NOT_CONFIGURED,
+        'Stripe is not configured (STRIPE_SECRET_KEY is empty)',
+        503,
+      );
     }
     return this.client;
+  }
+
+  get isConfigured(): boolean {
+    return !!this.client;
   }
 
   async createCustomer(
@@ -62,11 +72,20 @@ export class StripeService implements IBillingProvider {
     customerId: string,
     returnUrl: string,
   ): Promise<{ url: string }> {
+    const configuration = this.configService.get<string>(
+      'billing.stripePortalConfigurationId',
+      '',
+    );
     const session = await this.stripe.billingPortal.sessions.create({
       customer: customerId,
       return_url: returnUrl,
+      ...(configuration ? { configuration } : {}),
     });
     return { url: session.url };
+  }
+
+  async fetchCheckoutSession(sessionId: string): Promise<any> {
+    return this.stripe.checkout.sessions.retrieve(sessionId);
   }
 
   constructWebhookEvent(rawBody: Buffer, signature: string): any {

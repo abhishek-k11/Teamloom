@@ -4,11 +4,11 @@
 
 Teamloom is a SaaS project management platform built with **Next.js, NestJS, PostgreSQL, Redis, Socket.IO, Stripe, Docker, and CI/CD**.
 
-It includes organization-based multi-tenancy, role-based access control, Kanban task management, real-time notifications, email workflows, a Stripe billing backend, and a responsive dashboard.
+It includes organization-based multi-tenancy, role-based access control, Kanban task management, real-time notifications, email workflows, Stripe billing, and a responsive dashboard.
 
 **Want to try it?** Follow [Getting started](#getting-started), then log in with the [demo account](#4-log-in): `demo@example.com` / `Demo@12345`.
 
-**Contents:** [Screenshots](#screenshots) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [Environment variables](#environment-variables) · [Testing](#testing) · [Deployment](#deployment) · [API](#api-endpoints) · [Architecture](#architecture-highlights) · [Known limits](#known-limits)
+**Contents:** [Screenshots](#screenshots) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [Environment variables](#environment-variables) · [Stripe payments](#stripe-payments) · [Testing](#testing) · [Deployment](#deployment) · [API](#api-endpoints) · [Architecture](#architecture-highlights) · [Known limits](#known-limits)
 
 ## Why This Project Stands Out
 
@@ -17,7 +17,7 @@ It includes organization-based multi-tenancy, role-based access control, Kanban 
 - **Kanban board** with drag-and-drop tasks using dnd-kit
 - **Real-time notifications** using Socket.IO
 - **Email notifications** using Nodemailer
-- **Stripe subscription billing** backend: checkout, customer portal, and webhooks (see [Known limits](#known-limits))
+- **Stripe subscription billing** with plans, checkout, customer portal, webhooks, and plan limits (see [Stripe payments](#stripe-payments))
 - **JWT auth** with refresh token rotation and theft detection
 - **PostgreSQL + Redis** backend architecture
 - **Docker-based** local and production setup
@@ -65,6 +65,12 @@ It includes organization-based multi-tenancy, role-based access control, Kanban 
 
 ![Invite member modal](screenshots/dashboard/send-invitation.png)
 
+### Billing
+
+**Plans** — Current plan, usage, and upgrades through Stripe.
+
+![Billing page with plans](screenshots/dashboard/billing.png)
+
 ### Real-Time Notifications
 
 ![Notification dropdown](screenshots/dashboard/notifications.png)
@@ -102,21 +108,21 @@ Split-panel auth with shared branding.
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS 4 |
-| **State** | Zustand (client state), TanStack React Query (server state) |
-| **Realtime Client** | Socket.IO Client |
-| **Drag & Drop** | dnd-kit |
-| **Backend** | NestJS 11, TypeScript |
-| **Database** | PostgreSQL 16, TypeORM |
-| **Cache** | Redis 7, ioredis |
-| **Queue** | BullMQ (separate worker process) |
-| **WebSocket** | Socket.IO via NestJS Gateway |
-| **Email** | Nodemailer with SMTP |
-| **Billing** | Stripe SDK v22 |
-| **Auth** | JWT + Passport + argon2 |
-| **Logging** | Pino (structured JSON) |
+| Layer                     | Technology                                                  |
+| ------------------------- | ----------------------------------------------------------- |
+| **Frontend**        | Next.js 15, React 19, TypeScript, Tailwind CSS 4            |
+| **State**           | Zustand (client state), TanStack React Query (server state) |
+| **Realtime Client** | Socket.IO Client                                            |
+| **Drag & Drop**     | dnd-kit                                                     |
+| **Backend**         | NestJS 11, TypeScript                                       |
+| **Database**        | PostgreSQL 16, TypeORM                                      |
+| **Cache**           | Redis 7, ioredis                                            |
+| **Queue**           | BullMQ (separate worker process)                            |
+| **WebSocket**       | Socket.IO via NestJS Gateway                                |
+| **Email**           | Nodemailer with SMTP                                        |
+| **Billing**         | Stripe SDK v22                                              |
+| **Auth**            | JWT + Passport + argon2                                     |
+| **Logging**         | Pino (structured JSON)                                      |
 
 ---
 
@@ -211,10 +217,10 @@ npm run seed:demo
 
 Then log in at `http://localhost:3001/login`:
 
-| | |
-|---|---|
-| **Email** | `demo@example.com` |
-| **Password** | `Demo@12345` |
+|                    |                      |
+| ------------------ | -------------------- |
+| **Email**    | `demo@example.com` |
+| **Password** | `Demo@12345`       |
 
 The password is public, so the command refuses to run in production.
 
@@ -272,6 +278,7 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_ID_PRO=
 STRIPE_PRICE_ID_ENTERPRISE=
+STRIPE_PORTAL_CONFIGURATION_ID=
 FRONTEND_URL=http://localhost:3001
 ```
 
@@ -285,6 +292,42 @@ Optional. These are the defaults:
 NEXT_PUBLIC_API_URL=http://localhost:3000
 NEXT_PUBLIC_SOCKET_URL=http://localhost:3000
 ```
+
+---
+
+## Stripe Payments
+
+Optional. Without Stripe keys the app works fully, the billing page says payments are off, and no plan limits apply.
+
+To try upgrades with test cards and no real money:
+
+1. Create a [Stripe](https://dashboard.stripe.com/register) account and copy the **secret key** of its test environment. It starts with `sk_test_`. In some countries, such as India, new Stripe accounts are [by invitation only](https://support.stripe.com/questions/stripe-accounts-are-invite-only-in-india).
+2. Put it in `backend/.env`. Never commit this file or share the key.
+   ```bash
+   STRIPE_SECRET_KEY=sk_test_...
+   ```
+3. From the `backend` folder, create the plans in Stripe. This also saves their IDs in `backend/.env`.
+   ```bash
+   npm run stripe:setup
+   ```
+4. Restart the backend, open **Billing** in the app and choose **Upgrade to Pro**.
+5. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+
+| Plan | Price per month | Projects | Members, including pending invites |
+|------|-----------------|----------|---------|
+| Free | $0 | 3 | 5 |
+| Pro | $29 | 50 | 50 |
+| Enterprise | $99 | 500 | 500 |
+
+Limits stop new projects and invites. They never remove existing ones. The demo workspace has 4 projects, so it is already over the Free limit.
+
+**Webhooks** tell the app about renewals, failed payments and cancellations. They are not needed to try an upgrade, because the billing page checks with Stripe when you come back. To receive them on your computer, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) and put the `whsec_` value it prints in `STRIPE_WEBHOOK_SECRET`:
+
+```bash
+stripe listen --forward-to localhost:3000/api/v1/billing/webhooks/stripe
+```
+
+In production, add that address on your own domain as a webhook in Stripe with these events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.payment_failed`.
 
 ---
 
@@ -316,13 +359,13 @@ SMTP_PASS=your-mailtrap-pass
 
 ### Email Events
 
-| Event | Email Sent To | Content |
-|-------|--------------|---------|
-| User signs up | Their own email | Link to verify the account |
-| Password reset requested | Account email | Link to choose a new password |
-| Admin invites a user | Invited email address | Invitation with accept link |
-| Task assigned to user | Assigned user's email | Task title, description, priority, due date |
-| Task reassigned | Newly assigned user | Same as above |
+| Event                    | Email Sent To         | Content                                     |
+| ------------------------ | --------------------- | ------------------------------------------- |
+| User signs up            | Their own email       | Link to verify the account                  |
+| Password reset requested | Account email         | Link to choose a new password               |
+| Admin invites a user     | Invited email address | Invitation with accept link                 |
+| Task assigned to user    | Assigned user's email | Task title, description, priority, due date |
+| Task reassigned          | Newly assigned user   | Same as above                               |
 
 When SMTP is not configured, emails are not sent. The API logs only the recipient and subject.
 
@@ -386,60 +429,62 @@ All paths start with `/api/v1`. Import `backend/postman/Teamloom-API.postman_col
 
 ### Authentication
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/auth/register` | Create an account |
-| POST | `/auth/verify-email` | Verify email with the emailed token |
-| POST | `/auth/resend-verification-email` | Send the verification email again |
-| POST | `/auth/login` | Log in |
-| POST | `/auth/refresh` | Get new tokens |
-| POST | `/auth/forgot-password` | Email a password reset link |
-| POST | `/auth/reset-password` | Set a new password |
-| GET, PATCH | `/auth/me` | Get or update your profile |
-| POST | `/auth/logout` | Log out |
+| Method     | Path                                | Description                         |
+| ---------- | ----------------------------------- | ----------------------------------- |
+| POST       | `/auth/register`                  | Create an account                   |
+| POST       | `/auth/verify-email`              | Verify email with the emailed token |
+| POST       | `/auth/resend-verification-email` | Send the verification email again   |
+| POST       | `/auth/login`                     | Log in                              |
+| POST       | `/auth/refresh`                   | Get new tokens                      |
+| POST       | `/auth/forgot-password`           | Email a password reset link         |
+| POST       | `/auth/reset-password`            | Set a new password                  |
+| GET, PATCH | `/auth/me`                        | Get or update your profile          |
+| POST       | `/auth/logout`                    | Log out                             |
 
 ### Organizations and invitations
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET, POST | `/organizations` | List yours or create one |
-| POST | `/organizations/switch` | Change the active organization |
-| GET | `/organizations/current` | Get the active organization |
-| GET | `/organizations/members` | List members |
-| GET, POST | `/organizations/invites` | List or send invites (sending: admin) |
-| POST | `/organizations/invites/{id}/resend` | Send an invite again (admin) |
-| GET | `/invitations/validate` | Check an invite token |
-| POST | `/invitations/accept` | Join with an invite token |
+| Method    | Path                                   | Description                           |
+| --------- | -------------------------------------- | ------------------------------------- |
+| GET, POST | `/organizations`                     | List yours or create one              |
+| POST      | `/organizations/switch`              | Change the active organization        |
+| GET       | `/organizations/current`             | Get the active organization           |
+| GET       | `/organizations/members`             | List members                          |
+| GET, POST | `/organizations/invites`             | List or send invites (sending: admin) |
+| POST      | `/organizations/invites/{id}/resend` | Send an invite again (admin)          |
+| GET       | `/invitations/validate`              | Check an invite token                 |
+| POST      | `/invitations/accept`                | Join with an invite token             |
 
 ### Projects, tasks and activity
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET, POST | `/projects` | List or create projects |
-| GET, PATCH, DELETE | `/projects/{id}` | Get, update or delete a project (delete: admin) |
-| GET, POST | `/projects/{id}/tasks` | List or create tasks in a project |
-| GET | `/tasks` | List all tasks, with filters |
-| GET, PATCH, DELETE | `/tasks/{id}` | Get, update or delete a task |
-| GET | `/activity` | Activity feed |
+| Method             | Path                     | Description                                     |
+| ------------------ | ------------------------ | ----------------------------------------------- |
+| GET, POST          | `/projects`            | List or create projects                         |
+| GET, PATCH, DELETE | `/projects/{id}`       | Get, update or delete a project (delete: admin) |
+| GET, POST          | `/projects/{id}/tasks` | List or create tasks in a project               |
+| GET                | `/tasks`               | List all tasks, with filters                    |
+| GET, PATCH, DELETE | `/tasks/{id}`          | Get, update or delete a task                    |
+| GET                | `/activity`            | Activity feed                                   |
 
 ### Notifications
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/notifications` | List notifications |
-| GET | `/notifications/unread-count` | Get unread count |
-| POST | `/notifications/{id}/read` | Mark as read |
-| POST | `/notifications/read-all` | Mark all as read |
+| Method | Path                            | Description        |
+| ------ | ------------------------------- | ------------------ |
+| GET    | `/notifications`              | List notifications |
+| GET    | `/notifications/unread-count` | Get unread count   |
+| POST   | `/notifications/{id}/read`    | Mark as read       |
+| POST   | `/notifications/read-all`     | Mark all as read   |
 
 ### Billing and health
 
 | Method | Path | Description |
 |--------|------|-------------|
+| GET | `/billing/overview` | Plan, usage and available plans |
 | GET | `/billing/plans` | List plans |
 | GET | `/billing/subscription` | Current subscription |
 | GET | `/billing/entitlements`, `/billing/usage` | Plan limits and usage |
 | POST | `/billing/checkout-session` | Start a Stripe checkout (admin) |
 | POST | `/billing/portal-session` | Open the Stripe customer portal (admin) |
+| POST | `/billing/sync` | Refresh the plan from Stripe (admin) |
 | POST | `/billing/webhooks/stripe` | Stripe webhook |
 | GET | `/health` | Database and Redis health |
 
@@ -448,6 +493,7 @@ All paths start with `/api/v1`. Import `backend/postman/Teamloom-API.postman_col
 ## Architecture Highlights
 
 ### Request Flow
+
 ```
 Client -> Next.js -> NestJS API
                         |
@@ -466,11 +512,13 @@ Client -> Next.js -> NestJS API
 ```
 
 ### Multi-Tenant Isolation
+
 - Organization ID validated at guard layer, not query layer
 - Services read org context from validated request, never from user input
 - Membership checked with 3-tier cache for performance
 
 ### Event-Driven Architecture
+
 - All mutations emit domain events
 - Events consumed by: Activity Logger, WebSocket Broadcaster, Notification Creator, Email Sender
 - Background worker processes audit log asynchronously
@@ -479,8 +527,8 @@ Client -> Next.js -> NestJS API
 
 ## Known Limits
 
-- **Billing has no screens yet.** The Stripe backend works, but the "Upgrade Now" button does nothing and plan limits are not enforced.
-- **Test coverage is small.** Unit tests cover login token reuse and Stripe billing only.
+- **No real payment has been made yet.** Billing is tested against a local stand-in for Stripe, so try it with a test key before taking real money.
+- **Test coverage is small.** Unit tests cover login token reuse, Stripe billing and plan limits only.
 - **Internal names.** The database is called `taskforge`, the project's original name. Renaming it would disconnect existing data.
 
 ---
@@ -495,4 +543,4 @@ See the [open issues](https://github.com/abhishek-k11/Teamloom/issues) for a lis
 
 ## License
 
-[MIT](LICENSE). Based on [TaskForge](https://github.com/engmaryamameen/TaskForge) by engmaryamameen.
+[MIT](LICENSE)

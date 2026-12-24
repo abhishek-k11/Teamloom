@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
+import { DataSource } from 'typeorm';
+import { Subscription } from '../entities/subscription.entity';
 import { SubscriptionService } from './subscription.service';
 import { StripeService } from './stripe.service';
 import { UsageService } from './usage.service';
@@ -29,6 +31,7 @@ export class BillingService {
     private readonly planRepository: PlanRepository,
     private readonly configService: ConfigService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly dataSource: DataSource,
   ) {}
 
   async initializeOrgBilling(
@@ -36,6 +39,9 @@ export class BillingService {
     creatorEmail: string,
     orgName: string,
   ): Promise<void> {
+    // Without Stripe there is no customer to create; the first checkout does it later
+    if (!this.stripeService.isConfigured) return;
+
     // Check if billing already exists (idempotent)
     const existing =
       await this.subscriptionService.ensureBillingExists(organizationId);
@@ -71,18 +77,79 @@ export class BillingService {
     );
   }
 
+  /** Everything the billing page shows, readable by any member. */
+  async getOverview(organizationId: string) {
+    const [plans, sub, usage] = await Promise.all([
+      this.planRepository.findAll(),
+      this.subscriptionService.ensureBillingExists(organizationId),
+      this.usageService.countForLimits(organizationId),
+    ]);
+
+    return {
+      enabled: this.stripeService.isConfigured,
+      currentPlanId: sub?.planId ?? PLAN_FREE,
+      plans: plans
+        .sort((a, b) => a.priceMonthly - b.priceMonthly)
+        .map(({ id, name, priceMonthly, maxMembers, maxProjects }) => ({
+          id,
+          name,
+          priceMonthly,
+          maxMembers,
+          maxProjects,
+          available: !!this.findPriceId(id),
+        })),
+      subscription: sub && this.hasPaidSubscription(sub)
+        ? {
+            status: sub.status,
+            currentPeriodEnd: sub.currentPeriodEnd,
+            cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+            gracePeriodEndsAt: sub.gracePeriodEndsAt,
+          }
+        : null,
+      usage,
+    };
+  }
+
   async createCheckoutSession(
     organizationId: string,
     planId: string,
   ): Promise<{ url: string }> {
-    const sub = await this.subscriptionService.getSubscription(organizationId);
-
     const priceId = this.getPriceId(planId);
-    const frontendUrl = this.configService.get<string>('billing.frontendUrl');
+    const sub = await this.getOrCreateSubscription(organizationId);
 
-    return this.stripeService.createCheckoutSession(sub.stripeCustomerId, priceId, {
-      success: `${frontendUrl}/settings?checkout=success`,
-      cancel: `${frontendUrl}/settings?checkout=canceled`,
+    // A second checkout would start a second subscription and charge twice
+    if (this.hasPaidSubscription(sub)) {
+      throw new AppError(
+        ErrorCodes.ALREADY_SUBSCRIBED,
+        'This workspace already has a paid plan. Change it from the billing portal.',
+        409,
+      );
+    }
+
+    const frontendUrl = this.configService.get<string>('billing.frontendUrl');
+    const urls = {
+      success: `${frontendUrl}/billing?session_id={CHECKOUT_SESSION_ID}`,
+      cancel: `${frontendUrl}/billing?checkout=canceled`,
+    };
+
+    return this.callStripe(async () => {
+      try {
+        return await this.stripeService.createCheckoutSession(
+          sub.stripeCustomerId,
+          priceId,
+          urls,
+        );
+      } catch (error: any) {
+        // The customer belongs to other Stripe keys, e.g. test mode before live
+        if (error?.code !== 'resource_missing' || error?.param !== 'customer') {
+          throw error;
+        }
+        const customerId = await this.createCustomerFor(organizationId);
+        await this.subscriptionService.updateSubscription(organizationId, {
+          stripeCustomerId: customerId,
+        });
+        return this.stripeService.createCheckoutSession(customerId, priceId, urls);
+      }
     });
   }
 
@@ -91,10 +158,88 @@ export class BillingService {
   ): Promise<{ url: string }> {
     const sub = await this.subscriptionService.getSubscription(organizationId);
     const frontendUrl = this.configService.get<string>('billing.frontendUrl');
-    return this.stripeService.createPortalSession(
-      sub.stripeCustomerId,
-      `${frontendUrl}/settings`,
+    return this.callStripe(() =>
+      this.stripeService.createPortalSession(
+        sub.stripeCustomerId,
+        `${frontendUrl}/billing?portal=return`,
+      ),
     );
+  }
+
+  /**
+   * Read the current state from Stripe when someone returns from it, so the page
+   * is right at once and does not depend on the webhook having arrived.
+   */
+  async syncFromStripe(organizationId: string, sessionId?: string) {
+    const sub = await this.subscriptionService.getSubscription(organizationId);
+
+    await this.callStripe(async () => {
+      if (sessionId) {
+        const session = await this.stripeService.fetchCheckoutSession(sessionId);
+        // Only a session of this workspace may change its plan
+        if (session.customer === sub.stripeCustomerId && session.status === 'complete') {
+          await this.handleCheckoutCompleted(session);
+        }
+      } else if (sub.stripeSubscriptionId) {
+        await this.handleSubscriptionUpdated({
+          id: sub.stripeSubscriptionId,
+          customer: sub.stripeCustomerId,
+        });
+      }
+    });
+
+    return this.getOverview(organizationId);
+  }
+
+  private hasPaidSubscription(sub: Subscription | null): boolean {
+    return !!sub?.stripeSubscriptionId && sub.status !== 'canceled';
+  }
+
+  /** Workspaces created before Stripe was set up have no billing record yet. */
+  private async getOrCreateSubscription(
+    organizationId: string,
+  ): Promise<Subscription> {
+    const existing =
+      await this.subscriptionService.ensureBillingExists(organizationId);
+    if (existing) return existing;
+
+    const customerId = await this.callStripe(() =>
+      this.createCustomerFor(organizationId),
+    );
+    return this.subscriptionService.createFreeSubscription(
+      organizationId,
+      customerId,
+    );
+  }
+
+  private async createCustomerFor(organizationId: string): Promise<string> {
+    const [org] = await this.dataSource.query(
+      `SELECT o.name, u.email FROM organizations o
+       JOIN users u ON u.id = o.created_by WHERE o.id = $1`,
+      [organizationId],
+    );
+    const customer = await this.stripeService.createCustomer(
+      org.email,
+      org.name,
+      { organizationId },
+    );
+    return customer.id;
+  }
+
+  /** Log Stripe's own message, which may name keys or IDs, and return a safe one. */
+  private async callStripe<T>(call: () => Promise<T>): Promise<T> {
+    try {
+      return await call();
+    } catch (error: any) {
+      if (error instanceof AppError) throw error;
+      if (!String(error?.type ?? '').startsWith('Stripe')) throw error;
+      this.logger.error(`Stripe request failed: ${error.message}`);
+      throw new AppError(
+        ErrorCodes.BILLING_PROVIDER_ERROR,
+        'The payment service could not complete the request. Nothing was charged.',
+        502,
+      );
+    }
   }
 
   async handleWebhookEvent(event: any): Promise<void> {
@@ -133,50 +278,18 @@ export class BillingService {
     await this.webhookRepository.markProcessed(event.id, event.type);
   }
 
-  private async handleCheckoutCompleted(
-    session: any,
-  ): Promise<void> {
-    const customerId = session.customer as string;
-    const sub =
-      await this.subscriptionService.getSubscriptionByStripeCustomerId(
-        customerId,
-      );
-    if (!sub) return;
+  /**
+   * The plan comes from the subscription's state now, not from the fact that a
+   * checkout once finished: a canceled plan's old success link must not revive it.
+   */
+  private async handleCheckoutCompleted(session: any): Promise<void> {
+    // Slower payment methods finish later, then arrive as a subscription update
+    if (!session.subscription || session.payment_status === 'unpaid') return;
 
-    const stripeSubscriptionId = session.subscription as string;
-
-    // Fetch fresh state from Stripe — webhook data is notification, not truth
-    const stripeSub =
-      await this.stripeService.fetchSubscription(stripeSubscriptionId);
-
-    const planId = this.mapStripePriceToplanId(stripeSub);
-
-    await this.subscriptionService.updateSubscription(sub.organizationId, {
-      stripeSubscriptionId,
-      planId,
-      status: 'active',
-      ...this.getBillingPeriod(stripeSub),
-      gracePeriodEndsAt: null,
+    await this.handleSubscriptionUpdated({
+      id: session.subscription,
+      customer: session.customer,
     });
-
-    this.logger.log(
-      `Checkout completed: org ${sub.organizationId} → ${planId}`,
-    );
-
-    this.eventEmitter.emit(
-      EventType.SUBSCRIPTION_UPDATED,
-      createDomainEvent({
-        type: EventType.SUBSCRIPTION_UPDATED,
-        payload: {
-          entityId: sub.organizationId,
-          planId,
-          previousPlanId: sub.planId,
-          action: 'upgraded',
-        },
-        organizationId: sub.organizationId,
-        triggeredBy: 'stripe',
-      }),
-    );
   }
 
   private async handleSubscriptionUpdated(
@@ -189,20 +302,38 @@ export class BillingService {
 
     // Fetch fresh state from Stripe API — source of truth
     const freshSub = await this.stripeService.fetchSubscription(stripeSub.id);
+    const status = this.mapStripeStatus(freshSub.status);
+    if (status === 'canceled') return this.handleSubscriptionDeleted(stripeSub);
+    // Checkout was started but the first payment has not gone through
+    if (status === 'incomplete') return;
+
     const planId = this.mapStripePriceToplanId(freshSub);
 
     await this.subscriptionService.updateSubscription(sub.organizationId, {
+      stripeSubscriptionId: stripeSub.id,
       planId,
-      status: this.mapStripeStatus(freshSub.status),
+      status,
+      gracePeriodEndsAt:
+        status === 'past_due'
+          ? (sub.gracePeriodEndsAt ?? this.newGracePeriodEnd())
+          : null,
       ...this.getBillingPeriod(freshSub),
-      cancelAtPeriodEnd: freshSub.cancel_at_period_end,
+      // The portal sets cancel_at instead on Stripe's newer billing mode
+      cancelAtPeriodEnd: !!(freshSub.cancel_at_period_end || freshSub.cancel_at),
     });
+
+    this.logger.log(`Subscription ${status}: org ${sub.organizationId} → ${planId}`);
 
     this.eventEmitter.emit(
       EventType.SUBSCRIPTION_UPDATED,
       createDomainEvent({
         type: EventType.SUBSCRIPTION_UPDATED,
-        payload: { entityId: sub.organizationId, planId, status: freshSub.status },
+        payload: {
+          entityId: sub.organizationId,
+          planId,
+          previousPlanId: sub.planId,
+          status,
+        },
         organizationId: sub.organizationId,
         triggeredBy: 'stripe',
       }),
@@ -215,13 +346,16 @@ export class BillingService {
     const sub = await this.subscriptionService.getSubscriptionByStripeCustomerId(
       stripeSub.customer as string,
     );
-    if (!sub) return;
+    // Ignore an older subscription ending after a new one has started
+    if (!sub || sub.stripeSubscriptionId !== stripeSub.id) return;
 
     await this.subscriptionService.updateSubscription(sub.organizationId, {
       status: 'canceled',
       planId: PLAN_FREE,
       stripeSubscriptionId: null,
       gracePeriodEndsAt: null,
+      currentPeriodEnd: null,
+      cancelAtPeriodEnd: false,
     });
 
     this.logger.log(`Subscription canceled: org ${sub.organizationId}`);
@@ -243,12 +377,11 @@ export class BillingService {
       await this.subscriptionService.getSubscriptionByStripeCustomerId(
         customerId,
       );
-    if (!sub) return;
+    // A declined first payment leaves the workspace on Free
+    if (!sub?.stripeSubscriptionId) return;
 
-    const gracePeriodEndsAt = new Date();
-    gracePeriodEndsAt.setDate(
-      gracePeriodEndsAt.getDate() + GRACE_PERIOD_DAYS,
-    );
+    // Stripe retries several times; only the first failure starts the clock
+    const gracePeriodEndsAt = sub.gracePeriodEndsAt ?? this.newGracePeriodEnd();
 
     await this.subscriptionService.updateSubscription(sub.organizationId, {
       status: 'past_due',
@@ -274,20 +407,28 @@ export class BillingService {
     );
   }
 
-  private getPriceId(planId: string): string {
+  private newGracePeriodEnd(): Date {
+    const end = new Date();
+    end.setDate(end.getDate() + GRACE_PERIOD_DAYS);
+    return end;
+  }
+
+  private findPriceId(planId: string): string | undefined {
     const map: Record<string, string> = {
-      [PLAN_PRO]: this.configService.get<string>(
-        'billing.stripePriceIdPro',
-        '',
-      ),
-      [PLAN_ENTERPRISE]: this.configService.get<string>(
-        'billing.stripePriceIdEnterprise',
-        '',
-      ),
+      [PLAN_PRO]: 'billing.stripePriceIdPro',
+      [PLAN_ENTERPRISE]: 'billing.stripePriceIdEnterprise',
     };
-    const priceId = map[planId];
+    return map[planId] && this.configService.get<string>(map[planId], '');
+  }
+
+  private getPriceId(planId: string): string {
+    const priceId = this.stripeService.isConfigured && this.findPriceId(planId);
     if (!priceId) {
-      throw new AppError(ErrorCodes.PLAN_NOT_FOUND, `Unknown plan: ${planId}`, 400);
+      throw new AppError(
+        ErrorCodes.BILLING_NOT_CONFIGURED,
+        'Payments are not set up for this plan yet',
+        503,
+      );
     }
     return priceId;
   }
