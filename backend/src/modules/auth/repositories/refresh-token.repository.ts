@@ -32,6 +32,10 @@ export class RefreshTokenRepository {
     });
   }
 
+  async findByTokenHash(tokenHash: string): Promise<RefreshToken | null> {
+    return this.repo.findOne({ where: { tokenHash } });
+  }
+
   async revokeById(id: string): Promise<void> {
     await this.repo.update(id, { revokedAt: new Date() });
   }

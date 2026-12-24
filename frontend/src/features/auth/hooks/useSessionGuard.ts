@@ -12,6 +12,12 @@ function isAuthFailure(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }
 
+/** Where to go after login: `?redirect=` if it is a path on this site, else the dashboard. */
+function getPostLoginPath(): string {
+  const target = new URLSearchParams(window.location.search).get('redirect');
+  return target && /^\/(?![/\\])/.test(target) ? target : '/';
+}
+
 /**
  * Centralized session guard. Owns:
  * 1. Waiting for Zustand hydration from localStorage
@@ -107,7 +113,7 @@ export function useSessionGuard(mode: 'protected' | 'guest'): AuthStatus {
     }
     if (mode === 'guest' && status === 'authenticated') {
       if (pathname === '/auth/verify-email') return;
-      router.push('/');
+      router.replace(getPostLoginPath());
     }
   }, [_hasHydrated, status, mode, router, pathname]);
 
@@ -115,14 +121,9 @@ export function useSessionGuard(mode: 'protected' | 'guest'): AuthStatus {
   useEffect(() => {
     if (status !== 'authenticated' || !accessToken) return;
 
-    const socket = connectSocket(accessToken);
-
-    if (currentOrganizationId) {
-      socket.on('connect', () => joinOrgRoom(currentOrganizationId));
-      if (socket.connected) {
-        joinOrgRoom(currentOrganizationId);
-      }
-    }
+    // The socket client rejoins the current organization itself on reconnect.
+    connectSocket(accessToken);
+    if (currentOrganizationId) joinOrgRoom(currentOrganizationId);
   }, [status, accessToken, currentOrganizationId]);
 
   return status;

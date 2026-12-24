@@ -24,12 +24,11 @@ import {
 
 function LoginPageContent() {
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') ?? undefined;
   const resetDone = searchParams.get('reset') === '1';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const login = useLogin(redirect);
+  const login = useLogin();
   const resend = useResendVerification();
 
   function validate(): boolean {

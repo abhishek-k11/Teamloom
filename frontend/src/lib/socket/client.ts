@@ -4,19 +4,20 @@ const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3000'
 
 let socket: Socket | null = null;
 let currentOrgId: string | null = null;
+let currentToken: string | null = null;
 
 export function getSocket(): Socket | null {
   return socket;
 }
 
 export function connectSocket(token: string): Socket {
-  if (socket?.connected) return socket;
-
+  // Reuse the socket: replacing it would drop the event listeners attached to it.
   if (socket) {
-    socket.removeAllListeners();
-    socket.disconnect();
-    socket = null;
+    if (token !== currentToken) updateToken(token);
+    return socket;
   }
+
+  currentToken = token;
 
   socket = io(SOCKET_URL, {
     path: '/socket.io',
@@ -57,7 +58,8 @@ export function connectSocket(token: string): Socket {
 }
 
 export function updateToken(token: string): void {
-  if (!socket) return;
+  if (!socket || token === currentToken) return;
+  currentToken = token;
   socket.auth = { token };
   socket.disconnect().connect();
 }
@@ -68,6 +70,7 @@ export function disconnectSocket(): void {
     socket.disconnect();
     socket = null;
   }
+  currentToken = null;
   currentOrgId = null;
 }
 

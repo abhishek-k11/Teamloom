@@ -7,6 +7,9 @@ import { RefreshToken } from '../entities/refresh-token.entity';
 import { AppError } from '../../../shared/errors/app-error';
 import { ErrorCodes } from '../../../shared/errors/error-codes';
 
+// Two tabs may refresh with the same token at once; that is not theft.
+const REUSE_GRACE_MS = 30 * 1000;
+
 @Injectable()
 export class TokenService {
   private readonly logger = new Logger(TokenService.name);
@@ -56,6 +59,7 @@ export class TokenService {
       await this.refreshTokenRepository.findValidByTokenHash(tokenHash);
 
     if (!token) {
+      await this.handlePossibleReuse(tokenHash);
       throw new AppError(
         ErrorCodes.REFRESH_TOKEN_INVALID,
         'Invalid or expired refresh token',
@@ -104,6 +108,16 @@ export class TokenService {
       refreshToken: refresh.rawToken,
       familyId: refresh.familyId,
     };
+  }
+
+  /** A revoked token used again means it was copied: end that whole session. */
+  private async handlePossibleReuse(tokenHash: string): Promise<void> {
+    const used = await this.refreshTokenRepository.findByTokenHash(tokenHash);
+    if (!used?.revokedAt) return;
+    if (Date.now() - used.revokedAt.getTime() < REUSE_GRACE_MS) return;
+
+    this.logger.warn(`Refresh token reuse detected for user ${used.userId}`);
+    await this.revokeByFamily(used.familyId);
   }
 
   private hashToken(token: string): string {

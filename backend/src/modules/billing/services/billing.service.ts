@@ -81,19 +81,19 @@ export class BillingService {
     const frontendUrl = this.configService.get<string>('billing.frontendUrl');
 
     return this.stripeService.createCheckoutSession(sub.stripeCustomerId, priceId, {
-      success: `${frontendUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel: `${frontendUrl}/billing/cancel`,
+      success: `${frontendUrl}/settings?checkout=success`,
+      cancel: `${frontendUrl}/settings?checkout=canceled`,
     });
   }
 
   async createPortalSession(
     organizationId: string,
-    returnUrl: string,
   ): Promise<{ url: string }> {
     const sub = await this.subscriptionService.getSubscription(organizationId);
+    const frontendUrl = this.configService.get<string>('billing.frontendUrl');
     return this.stripeService.createPortalSession(
       sub.stripeCustomerId,
-      returnUrl,
+      `${frontendUrl}/settings`,
     );
   }
 
@@ -155,8 +155,7 @@ export class BillingService {
       stripeSubscriptionId,
       planId,
       status: 'active',
-      currentPeriodStart: new Date(stripeSub.current_period_start * 1000),
-      currentPeriodEnd: new Date(stripeSub.current_period_end * 1000),
+      ...this.getBillingPeriod(stripeSub),
       gracePeriodEndsAt: null,
     });
 
@@ -195,8 +194,7 @@ export class BillingService {
     await this.subscriptionService.updateSubscription(sub.organizationId, {
       planId,
       status: this.mapStripeStatus(freshSub.status),
-      currentPeriodStart: new Date(freshSub.current_period_start * 1000),
-      currentPeriodEnd: new Date(freshSub.current_period_end * 1000),
+      ...this.getBillingPeriod(freshSub),
       cancelAtPeriodEnd: freshSub.cancel_at_period_end,
     });
 
@@ -302,6 +300,21 @@ export class BillingService {
     if (priceId === proPriceId) return PLAN_PRO;
     if (priceId === entPriceId) return PLAN_ENTERPRISE;
     return PLAN_FREE;
+  }
+
+  /** Since Stripe API 2025-03-31 the period is on each item, not the subscription. */
+  private getBillingPeriod(sub: any): {
+    currentPeriodStart?: Date;
+    currentPeriodEnd?: Date;
+  } {
+    const source = sub.items?.data?.[0]?.current_period_end
+      ? sub.items.data[0]
+      : sub;
+    if (!source.current_period_start || !source.current_period_end) return {};
+    return {
+      currentPeriodStart: new Date(source.current_period_start * 1000),
+      currentPeriodEnd: new Date(source.current_period_end * 1000),
+    };
   }
 
   private mapStripeStatus(

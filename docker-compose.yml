@@ -1,5 +1,6 @@
 x-backend-env: &backend-env
-  NODE_ENV: development
+  # The image has no dev packages (pino-pretty), so it must run in production mode
+  NODE_ENV: production
   PORT: "3000"
   DB_HOST: postgres
   DB_PORT: "5432"
@@ -15,7 +16,7 @@ x-backend-env: &backend-env
   STRIPE_WEBHOOK_SECRET: ""
   STRIPE_PRICE_ID_PRO: ""
   STRIPE_PRICE_ID_ENTERPRISE: ""
-  FRONTEND_URL: http://localhost:3000
+  FRONTEND_URL: http://localhost:3001
 
 services:
   postgres:

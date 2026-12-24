@@ -8,10 +8,10 @@ import {
   type LoginPayload,
 } from '@/lib/api/auth.api';
 import { useAuthStore } from '@/store/auth.store';
-import { connectSocket, disconnectSocket, joinOrgRoom } from '@/lib/socket';
+import { disconnectSocket } from '@/lib/socket';
 
-export function useLogin(redirectTo?: string) {
-  const router = useRouter();
+/** Navigation and the live connection after login are owned by useSessionGuard('guest'); a second push here can hang on a blank page. */
+export function useLogin() {
   const setAuth = useAuthStore((s) => s.setAuth);
 
   return useMutation({
@@ -21,13 +21,6 @@ export function useLogin(redirectTo?: string) {
       if (!inner?.user || !inner.accessToken || !inner.refreshToken) return;
       const { user, accessToken, refreshToken } = inner;
       setAuth(user, accessToken, refreshToken);
-
-      const socket = connectSocket(accessToken);
-      if (user.currentOrganizationId) {
-        socket.on('connect', () => joinOrgRoom(user.currentOrganizationId!));
-      }
-
-      router.push(redirectTo || '/');
     },
   });
 }
@@ -65,10 +58,6 @@ export function useVerifyEmail(options?: VerifyEmailOptions) {
       const inner = data.data;
       if (!inner?.accessToken || !inner.user) return;
       setAuth(inner.user, inner.accessToken, inner.refreshToken);
-      const socket = connectSocket(inner.accessToken);
-      if (inner.user.currentOrganizationId) {
-        socket.on('connect', () => joinOrgRoom(inner.user.currentOrganizationId!));
-      }
       if (redirectTo != null) router.push(redirectTo);
     },
   });

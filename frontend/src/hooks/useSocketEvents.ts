@@ -28,6 +28,10 @@ import { orgKeys } from '@/features/organizations/hooks/useOrganizations';
 export function useSocketEvents() {
   const queryClient = useQueryClient();
   const hasConnectedBefore = useRef(false);
+  // After a page load the socket only exists once the session is restored.
+  const status = useAuthStore((s) => s.status);
+  // A renewed login can create a new socket, so listeners must follow the token.
+  const accessToken = useAuthStore((s) => s.accessToken);
 
   useEffect(() => {
     const socket = getSocket();
@@ -153,7 +157,7 @@ export function useSocketEvents() {
         socket.off(eventType, handleEvent);
       });
     };
-  }, [queryClient]);
+  }, [queryClient, status, accessToken]);
 }
 
 function getEntityType(eventType: string): 'task' | 'project' | 'organization' | undefined {

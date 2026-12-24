@@ -21,6 +21,7 @@ export class AppGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   private readonly logger = new Logger(AppGateway.name);
+  private readonly pendingAuth = new WeakMap<Socket, Promise<void>>();
 
   @WebSocketServer()
   server: Server;
@@ -39,6 +40,12 @@ export class AppGateway
   }
 
   async handleConnection(client: Socket): Promise<void> {
+    const auth = this.authenticate(client);
+    this.pendingAuth.set(client, auth);
+    await auth;
+  }
+
+  private async authenticate(client: Socket): Promise<void> {
     const token = client.handshake.auth?.token as string | undefined;
 
     if (!token) {
@@ -83,6 +90,9 @@ export class AppGateway
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { orgId: string },
   ) {
+    // Clients may ask to join before their login has finished being checked.
+    await this.pendingAuth.get(client);
+
     const userId = client.data?.userId;
     if (!userId || !data?.orgId) {
       return { status: 'error', message: 'Missing userId or orgId' };

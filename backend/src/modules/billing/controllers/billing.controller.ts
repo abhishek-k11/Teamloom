@@ -60,10 +60,6 @@ export class BillingController {
   @Roles(Role.ADMIN)
   @Post('portal-session')
   async createPortalSession(@CurrentUser() user: RequestContext) {
-    const frontendUrl = 'http://localhost:3000';
-    return this.billingService.createPortalSession(
-      user.organizationId!,
-      `${frontendUrl}/billing`,
-    );
+    return this.billingService.createPortalSession(user.organizationId!);
   }
 }

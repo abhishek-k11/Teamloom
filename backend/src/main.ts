@@ -16,6 +16,12 @@ async function bootstrap() {
   });
 
   app.getHttpAdapter().getInstance().set('etag', false);
+
+  // Behind nginx, read the real client IP so rate limits apply per visitor.
+  // Leave at 0 when exposed directly, or clients could spoof X-Forwarded-For.
+  const trustProxy = Number(process.env.TRUST_PROXY ?? 0);
+  if (trustProxy > 0) app.set('trust proxy', trustProxy);
+
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.setHeader('Pragma', 'no-cache');

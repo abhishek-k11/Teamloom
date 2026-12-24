@@ -69,7 +69,7 @@ export class InvitesService {
       Date.now() + INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000,
     );
 
-    await this.invitesRepository.create({
+    const invite = await this.invitesRepository.create({
       organizationId: ctx.organizationId!,
       email,
       tokenHash,
@@ -84,7 +84,7 @@ export class InvitesService {
 
     this.eventEmitter.emit(EventType.INVITE_CREATED, {
       type: EventType.INVITE_CREATED,
-      payload: { email, role },
+      payload: { entityId: invite.id, email, role },
       occurredAt: new Date(),
       organizationId: ctx.organizationId!,
       triggeredBy: ctx.userId,
@@ -268,7 +268,7 @@ export class InvitesService {
 
     this.eventEmitter.emit(EventType.MEMBER_JOINED, {
       type: EventType.MEMBER_JOINED,
-      payload: { userId, role: invite.role },
+      payload: { entityId: membership.id, userId, role: invite.role },
       occurredAt: new Date(),
       organizationId: invite.organizationId,
       triggeredBy: userId,

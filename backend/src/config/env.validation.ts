@@ -7,6 +7,9 @@ export const envValidationSchema = Joi.object({
     .valid('development', 'test', 'production')
     .default('development'),
 
+  // Number of reverse proxies in front of the API (0 = none, 1 = nginx)
+  TRUST_PROXY: Joi.number().integer().min(0).default(0),
+
   // Database
   DB_HOST: Joi.string().required(),
   DB_PORT: Joi.number().default(5432),

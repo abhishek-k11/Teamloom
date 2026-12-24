@@ -6,21 +6,6 @@ TaskForge is a production-grade SaaS project management platform built with **Ne
 
 It includes organization-based multi-tenancy, role-based access control, Kanban task management, real-time notifications, email workflows, billing architecture, and a polished dashboard UI.
 
-## Live Demo
-
-**Demo:** [https://task-forge-demo.vercel.app](https://task-forge-demo.vercel.app)
-
-### Demo Account
-
-| Field | Value |
-|---|---|
-| **Email** | `demo@taskforge.com` |
-| **Password** | `Demo@12345` |
-
-> The demo account has sample projects, tasks, members, notifications, and dashboard data pre-loaded.
-
----
-
 ## Why This Project Stands Out
 
 - **Multi-tenant SaaS architecture** — organization-scoped data isolation
@@ -188,7 +173,7 @@ npm run start:worker:dev      # Start background worker (separate terminal)
 
 ```bash
 cd frontend
-cp .env.local.example .env.local
+# Optional: create .env.local to change the API address (see Environment Variables)
 npm install
 npm run dev                   # Start on port 3001
 ```
@@ -376,7 +361,7 @@ Client -> Next.js -> NestJS API
 
 Contributions are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) before submitting a pull request.
 
-See the [open issues](https://github.com/engmaryamameen/TaskForge/issues) for a list of known issues and planned features.
+See the [open issues](https://github.com/abhishek-k11/TaskPilot/issues) for a list of known issues and planned features.
 
 ---
 
