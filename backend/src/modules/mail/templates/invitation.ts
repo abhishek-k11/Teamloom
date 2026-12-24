@@ -24,8 +24,8 @@ export function invitationTemplate(data: InvitationTemplateData): { html: string
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
           <!-- Header -->
           <tr>
-            <td style="background-color:#0C66E4;padding:32px 40px;text-align:center;">
-              <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:-0.3px;">TaskForge</h1>
+            <td style="background-color:#3F449C;padding:32px 40px;text-align:center;">
+              <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:-0.3px;">Teamloom</h1>
             </td>
           </tr>
           <!-- Body -->
@@ -38,7 +38,7 @@ export function invitationTemplate(data: InvitationTemplateData): { html: string
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td align="center" style="padding:8px 0 24px;">
-                    <a href="${data.inviteUrl}" style="display:inline-block;background-color:#0C66E4;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:12px 32px;border-radius:8px;">
+                    <a href="${data.inviteUrl}" style="display:inline-block;background-color:#3F449C;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:12px 32px;border-radius:8px;">
                       Accept Invitation
                     </a>
                   </td>
@@ -47,7 +47,7 @@ export function invitationTemplate(data: InvitationTemplateData): { html: string
               <p style="margin:0 0 8px;color:#626F86;font-size:13px;line-height:1.5;">
                 Or copy this link into your browser:
               </p>
-              <p style="margin:0 0 24px;color:#0C66E4;font-size:13px;line-height:1.5;word-break:break-all;">
+              <p style="margin:0 0 24px;color:#3F449C;font-size:13px;line-height:1.5;word-break:break-all;">
                 ${data.inviteUrl}
               </p>
               <p style="margin:0;color:#8993A5;font-size:12px;line-height:1.5;">
@@ -59,7 +59,7 @@ export function invitationTemplate(data: InvitationTemplateData): { html: string
           <tr>
             <td style="padding:24px 40px;border-top:1px solid #DCDFE4;text-align:center;">
               <p style="margin:0;color:#8993A5;font-size:12px;">
-                Sent by TaskForge &mdash; Multi-tenant project management
+                Sent by Teamloom &mdash; Multi-tenant project management
               </p>
             </td>
           </tr>
@@ -78,7 +78,7 @@ Accept the invitation: ${data.inviteUrl}
 
 This invitation expires in 24 hours.
 
-— TaskForge`;
+— Teamloom`;
 
   return { html, text };
 }

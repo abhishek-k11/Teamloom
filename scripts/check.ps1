@@ -3,11 +3,11 @@
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
-$log = Join-Path $root 'taskforge-check.log'
-$composeArgs = @('compose', '-p', 'taskforge-check', '-f', (Join-Path $root 'docker-compose.yml'))
+$log = Join-Path $root 'teamloom-check.log'
+$composeArgs = @('compose', '-p', 'teamloom-check', '-f', (Join-Path $root 'docker-compose.yml'))
 $api = 'http://localhost:3000/api/v1'
 $script:failed = 0
-"TaskForge check $(Get-Date -Format s)  PowerShell $($PSVersionTable.PSVersion)" | Out-File $log -Encoding utf8
+"Teamloom check $(Get-Date -Format s)  PowerShell $($PSVersionTable.PSVersion)" | Out-File $log -Encoding utf8
 
 function Report($ok, $name, $detail) {
     if ($ok) { $tag = 'PASS'; $color = 'Green' } else { $tag = 'FAIL'; $color = 'Red'; $script:failed++ }

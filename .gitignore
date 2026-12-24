@@ -14,4 +14,4 @@ UI
 ./UI/*
 
 # Report written by scripts/check.ps1
-taskforge-check.log
+*-check.log

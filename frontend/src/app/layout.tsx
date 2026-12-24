@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'TaskForge',
+  title: 'Teamloom',
   description: 'Multi-tenant project management platform',
 };
 

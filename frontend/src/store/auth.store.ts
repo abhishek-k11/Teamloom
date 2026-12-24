@@ -13,6 +13,8 @@ export interface AuthState {
   _hasHydrated: boolean;
 
   setAuth: (user: User, accessToken: string, refreshToken: string) => void;
+  /** Refresh the profile without touching the tokens, which may have been renewed meanwhile. */
+  updateUser: (user: User) => void;
   setTokens: (accessToken: string, refreshToken: string) => void;
   setCurrentOrganization: (orgId: string) => void;
   setStatus: (status: AuthStatus) => void;
@@ -35,6 +37,13 @@ export const useAuthStore = create<AuthState>()(
           user,
           accessToken,
           refreshToken,
+          currentOrganizationId: user.currentOrganizationId,
+          status: 'authenticated',
+        }),
+
+      updateUser: (user) =>
+        set({
+          user,
           currentOrganizationId: user.currentOrganizationId,
           status: 'authenticated',
         }),

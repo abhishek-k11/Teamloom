@@ -1,35 +1,40 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useUIStore } from '@/store/ui.store';
 
+/** Shared state, so the sidebar button and the keyboard open the same palette. */
 export function useCommandPalette() {
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useUIStore((s) => s.paletteOpen);
+  const setPaletteOpen = useUIStore((s) => s.setPaletteOpen);
 
-  const open = useCallback(() => setIsOpen(true), []);
-  const close = useCallback(() => setIsOpen(false), []);
+  const open = useCallback(() => setPaletteOpen(true), [setPaletteOpen]);
+  const close = useCallback(() => setPaletteOpen(false), [setPaletteOpen]);
 
+  return { isOpen, open, close };
+}
+
+/** Ctrl/Cmd+K toggles the palette, "/" opens it. Use once per page. */
+export function useCommandPaletteShortcuts() {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      // Guard: don't trigger when typing in inputs
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        // Allow Ctrl+K even in inputs (standard command palette behavior)
-        if (!((e.metaKey || e.ctrlKey) && e.key === 'k')) return;
-      }
+      const { paletteOpen, setPaletteOpen } = useUIStore.getState();
 
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        setIsOpen((prev) => !prev);
+        setPaletteOpen(!paletteOpen);
+        return;
       }
 
-      if (e.key === '/' && !isOpen) {
+      const typing =
+        e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if (e.key === '/' && !typing && !paletteOpen) {
         e.preventDefault();
-        setIsOpen(true);
+        setPaletteOpen(true);
       }
     }
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
-
-  return { isOpen, open, close };
+  }, []);
 }

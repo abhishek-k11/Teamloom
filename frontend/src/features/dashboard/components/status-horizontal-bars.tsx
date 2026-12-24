@@ -5,7 +5,7 @@ import { buildStatusDistribution } from '@/features/dashboard/lib/chart-data';
 
 /** Workflow semantics: backlog = blue, active = amber, complete = green */
 const BAR: Record<string, string> = {
-  todo: 'bg-blue-600 shadow-sm shadow-blue-600/20',
+  todo: 'bg-primary-500',
   in_progress: 'bg-amber-500 shadow-sm shadow-amber-500/25',
   done: 'bg-emerald-600 shadow-sm shadow-emerald-600/20',
 };
@@ -30,7 +30,7 @@ export function StatusHorizontalBars({ tasks }: StatusHorizontalBarsProps) {
             </div>
             <div className="h-2.5 overflow-hidden rounded-full bg-neutral-100 ring-1 ring-neutral-200/60">
               <div
-                className={`h-2.5 rounded-full transition-all duration-300 ${BAR[row.key] ?? 'bg-blue-500'}`}
+                className={`h-2.5 rounded-full transition-all duration-300 ${BAR[row.key] ?? 'bg-primary-500'}`}
                 style={{ width: `${pct}%` }}
               />
             </div>

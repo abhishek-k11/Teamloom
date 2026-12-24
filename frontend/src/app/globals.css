@@ -1,21 +1,24 @@
 @import 'tailwindcss';
 
-/* ─── TaskForge Premium Design System ─── */
+/* ─── Teamloom design tokens ─── */
 @theme {
   /* Inter (via next/font on <html> --font-inter) drives all `font-sans` usage */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  /* Primary — Professional blue */
-  --color-primary-50: #EEF4FF;
-  --color-primary-100: #D9E6FF;
-  --color-primary-200: #B3CCFF;
-  --color-primary-300: #6B9AFF;
-  --color-primary-400: #4080FF;
-  --color-primary-500: #1D6AE5;
-  --color-primary-600: #0C5FD9;
-  --color-primary-700: #0A4EB3;
-  --color-primary-800: #083D8C;
-  --color-primary-900: #0A2540;
+  /* Primary: indigo dye, the classic colour of woven cloth */
+  --color-primary-50: #F1F2FB;
+  --color-primary-100: #E1E3F6;
+  --color-primary-200: #C5C9ED;
+  --color-primary-300: #9CA3DE;
+  --color-primary-400: #7179CA;
+  --color-primary-500: #5158B6;
+  --color-primary-600: #3F449C;
+  --color-primary-700: #34387F;
+  --color-primary-800: #2B2E66;
+  --color-primary-900: #1C1E42;
+
+  /* Thread: the one warm accent, used in the logo and weave only */
+  --color-thread: #F2B33D;
 
   /* Neutral — refined slate grays */
   --color-neutral-50: #F8FAFC;
@@ -87,7 +90,7 @@
   --shadow-medium: 0 4px 6px -1px rgba(15,23,42,0.07), 0 2px 4px -2px rgba(15,23,42,0.05);
   --shadow-large: 0 10px 15px -3px rgba(15,23,42,0.08), 0 4px 6px -4px rgba(15,23,42,0.04);
   --shadow-overlay: 0 20px 25px -5px rgba(15,23,42,0.10), 0 8px 10px -6px rgba(15,23,42,0.06);
-  --shadow-glow-primary: 0 0 0 3px rgba(13,95,217,0.12);
+  --shadow-glow-primary: 0 0 0 3px rgba(63,68,156,0.16);
 }
 
 @layer base {

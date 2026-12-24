@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Task } from '../entities/task.entity';
 
 interface TaskFilterParams {
@@ -28,7 +28,10 @@ export class TasksRepository {
     id: string,
     organizationId: string,
   ): Promise<Task | null> {
-    return this.repo.findOne({ where: { id, organizationId } });
+    // A soft-deleted project hides its tasks
+    return this.repo.findOne({
+      where: { id, organizationId, project: { deletedAt: IsNull() } },
+    });
   }
 
   async findByProjectAndOrg(
@@ -60,7 +63,9 @@ export class TasksRepository {
   ): Promise<[Task[], number]> {
     const qb = this.repo
       .createQueryBuilder('task')
-      .where('task.organizationId = :organizationId', { organizationId });
+      .innerJoin('task.project', 'project')
+      .where('task.organizationId = :organizationId', { organizationId })
+      .andWhere('project.deletedAt IS NULL');
 
     this.applyFilters(qb, filters);
 

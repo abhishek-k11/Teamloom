@@ -1,4 +1,4 @@
-import { IconBolt } from '@/components/icons';
+import { BrandMark } from '@/components/brand-mark';
 import { AuthVisualPanel } from './auth-visual-panel';
 
 type AuthShellProps = {
@@ -38,17 +38,15 @@ export function AuthShell({
         <div
           className={`mx-auto flex min-h-dvh w-full max-w-[1180px] flex-col overflow-hidden bg-white lg:min-h-0 ${desktopMinH} lg:h-auto lg:w-full lg:max-w-[1180px] lg:flex-row lg:rounded-3xl lg:border lg:border-neutral-200/80 lg:shadow-[0_25px_50px_-12px_rgba(15,23,42,0.12),0_0_0_1px_rgba(15,23,42,0.04)]`}
         >
-          {/* Desktop blue panel */}
+          {/* Desktop brand panel */}
           <div className={`relative hidden min-h-0 shrink-0 overflow-hidden lg:block ${visualW}`}>
             {visual ?? <AuthVisualPanel title={panelTitle} description={panelDescription} />}
           </div>
 
           {/* Mobile brand strip */}
           <div className="flex shrink-0 items-center justify-center gap-2.5 border-b border-neutral-100 bg-white px-6 py-3 sm:py-3.5 lg:hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-600 shadow-sm ring-1 ring-black/5">
-              <IconBolt className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-[15px] font-bold tracking-tight text-neutral-900">TaskForge</span>
+            <BrandMark className="h-9 w-9 shrink-0" />
+            <span className="text-[15px] font-bold tracking-tight text-neutral-900">Teamloom</span>
           </div>
 
           {/* Form column */}

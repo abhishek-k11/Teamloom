@@ -70,7 +70,7 @@ export function CommandPalette({
         results.push({ id: p.id, type: 'project', title: p.name, path: `/projects/${p.id}` });
       }
       for (const t of tasks) {
-        results.push({ id: t.id, type: 'task', title: t.title, path: `/tasks` });
+        results.push({ id: t.id, type: 'task', title: t.title, path: `/projects/${t.projectId}` });
       }
 
       setSearchResults(results);
@@ -97,6 +97,7 @@ export function CommandPalette({
           onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
         >
           <Cmdk.Input
+            autoFocus
             value={search}
             onValueChange={setSearch}
             placeholder="Type a command or search..."

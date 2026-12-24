@@ -1,10 +1,14 @@
-![TaskForge Dashboard](screenshots/dashboard/1.png)
+# Teamloom — Multi-Tenant SaaS Project Management Platform
 
-# TaskForge — Multi-Tenant SaaS Project Management Platform
+[![CI Pipeline](https://github.com/abhishek-k11/TaskPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/abhishek-k11/TaskPilot/actions/workflows/ci.yml)
 
-TaskForge is a production-grade SaaS project management platform built with **Next.js, NestJS, PostgreSQL, Redis, Socket.IO, Stripe, Docker, and CI/CD**.
+Teamloom is a SaaS project management platform built with **Next.js, NestJS, PostgreSQL, Redis, Socket.IO, Stripe, Docker, and CI/CD**.
 
-It includes organization-based multi-tenancy, role-based access control, Kanban task management, real-time notifications, email workflows, billing architecture, and a polished dashboard UI.
+It includes organization-based multi-tenancy, role-based access control, Kanban task management, real-time notifications, email workflows, a Stripe billing backend, and a responsive dashboard.
+
+**Want to try it?** Follow [Getting started](#getting-started), then log in with the [demo account](#4-log-in): `demo@example.com` / `Demo@12345`.
+
+**Contents:** [Screenshots](#screenshots) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [Environment variables](#environment-variables) · [Testing](#testing) · [Deployment](#deployment) · [API](#api-endpoints) · [Architecture](#architecture-highlights) · [Known limits](#known-limits)
 
 ## Why This Project Stands Out
 
@@ -13,7 +17,7 @@ It includes organization-based multi-tenancy, role-based access control, Kanban 
 - **Kanban board** with drag-and-drop tasks using dnd-kit
 - **Real-time notifications** using Socket.IO
 - **Email notifications** using Nodemailer
-- **Stripe subscription billing** structure
+- **Stripe subscription billing** backend: checkout, customer portal, and webhooks (see [Known limits](#known-limits))
 - **JWT auth** with refresh token rotation and theft detection
 - **PostgreSQL + Redis** backend architecture
 - **Docker-based** local and production setup
@@ -84,7 +88,7 @@ Split-panel auth with shared branding.
 
 ---
 
-## Use TaskForge as a Reference For
+## Use Teamloom as a Reference For
 
 - Building multi-tenant SaaS apps
 - Structuring a Next.js + NestJS monorepo
@@ -119,7 +123,7 @@ Split-panel auth with shared branding.
 ## Project Structure
 
 ```
-TaskForge/
+Teamloom/
 ├── frontend/                    # Next.js 15 App Router
 │   └── src/
 │       ├── app/                 # Pages (auth, dashboard)
@@ -146,7 +150,14 @@ TaskForge/
 │       │   └── health/          # Health checks
 │       ├── infrastructure/      # Database, Redis, Queue
 │       ├── common/              # Guards, filters, decorators
-│       └── shared/              # Enums, interfaces, errors│
+│       └── shared/              # Enums, interfaces, errors
+│
+├── docs/                        # Product brief, system design, backend guide
+├── nginx/                       # Reverse proxy config for production
+├── screenshots/                 # Images used in this README
+├── scripts/                     # check.ps1, deploy.sh, rollback.sh
+├── docker-compose.yml           # Local stack: database, Redis, API, worker
+└── docker-compose.prod.yml      # Production stack, behind nginx
 ```
 
 ---
@@ -154,36 +165,71 @@ TaskForge/
 ## Getting Started
 
 ### Prerequisites
-- Node.js 20+
-- PostgreSQL 16+
-- Redis 7+
 
-### Backend Setup
+- Node.js 20+
+- Docker Desktop, or your own PostgreSQL 16+ and Redis 7+
+
+### 1. Clone and start the database
+
+```bash
+git clone https://github.com/abhishek-k11/TaskPilot.git
+cd TaskPilot
+docker compose up -d postgres redis
+```
+
+Skip the last command if you run PostgreSQL and Redis yourself. In that case, create an empty database named `taskforge` (the default in `.env.example`).
+
+### 2. Start the backend
 
 ```bash
 cd backend
-cp .env.example .env          # Edit with your credentials
+cp .env.example .env          # Works as it is with the Docker database
 npm install
 npm run migration:run         # Create database tables
-npm run start:dev             # Start API on port 3000
-npm run start:worker:dev      # Start background worker (separate terminal)
+npm run start:dev             # API on port 3000
 ```
 
-### Frontend Setup
+The background worker is optional in development. Run it in another terminal with `npm run start:worker:dev`.
+
+### 3. Start the frontend
+
+In a second terminal, from the project folder:
 
 ```bash
 cd frontend
-# Optional: create .env.local to change the API address (see Environment Variables)
 npm install
-npm run dev                   # Start on port 3001
+npm run dev                   # Website on port 3001
 ```
 
-### Access the App
+### 4. Log in
 
-1. Open `http://localhost:3001`
-2. Register a new account
-3. Create an organization
-4. Start creating projects and tasks
+**Quickest: use the demo account.** It comes with a workspace, a team, 4 projects and 24 tasks. Create it once, from the `backend` folder:
+
+```bash
+npm run seed:demo
+```
+
+Then log in at `http://localhost:3001/login`:
+
+| | |
+|---|---|
+| **Email** | `demo@example.com` |
+| **Password** | `Demo@12345` |
+
+The password is public, so the command refuses to run in production.
+
+**Or create your own account:**
+
+1. Open `http://localhost:3001/register` and sign up.
+2. Verify your email. If you have set up SMTP, use the link you receive. Without SMTP no email is sent, so mark local accounts as verified instead (development only), from the project folder:
+   ```bash
+   docker compose exec postgres psql -U postgres -d taskforge -c "UPDATE users SET email_verified_at = now()"
+   ```
+3. Log in, create a workspace if you don't have one yet, then add a project and tasks.
+
+### Stop the app
+
+Press `Ctrl+C` in each terminal, then run `docker compose down`. Your data is kept.
 
 ---
 
@@ -195,6 +241,7 @@ npm run dev                   # Start on port 3001
 # Server
 PORT=3000
 NODE_ENV=development
+TRUST_PROXY=0                 # Set to 1 behind nginx, so rate limits use the real visitor IP
 
 # Database
 DB_HOST=localhost
@@ -218,15 +265,21 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASS=
-SMTP_FROM=TaskForge <noreply@taskforge.io>
+SMTP_FROM=Teamloom <noreply@example.com>
 
 # Stripe (optional in development)
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICE_ID_PRO=
+STRIPE_PRICE_ID_ENTERPRISE=
 FRONTEND_URL=http://localhost:3001
 ```
 
+For cloud PostgreSQL or Redis, see the `DB_SSL`, `REDIS_PASSWORD` and `REDIS_TLS` notes in `backend/.env.example`.
+
 ### Frontend (.env.local)
+
+Optional. These are the defaults:
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3000
@@ -239,7 +292,7 @@ NEXT_PUBLIC_SOCKET_URL=http://localhost:3000
 
 ### Using Nodemailer with SMTP
 
-TaskForge uses Nodemailer for transactional emails. Configure SMTP credentials in your backend `.env`:
+Teamloom uses Nodemailer for transactional emails. Configure SMTP credentials in your backend `.env`:
 
 ```bash
 SMTP_HOST=smtp.gmail.com      # Or any SMTP provider
@@ -247,7 +300,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-SMTP_FROM=TaskForge <noreply@yourdomain.com>
+SMTP_FROM=Teamloom <noreply@yourdomain.com>
 ```
 
 ### Testing with Mailtrap/Ethereal
@@ -265,17 +318,19 @@ SMTP_PASS=your-mailtrap-pass
 
 | Event | Email Sent To | Content |
 |-------|--------------|---------|
+| User signs up | Their own email | Link to verify the account |
+| Password reset requested | Account email | Link to choose a new password |
 | Admin invites a user | Invited email address | Invitation with accept link |
 | Task assigned to user | Assigned user's email | Task title, description, priority, due date |
 | Task reassigned | Newly assigned user | Same as above |
 
-When SMTP is not configured, emails are logged to console for development visibility.
+When SMTP is not configured, emails are not sent. The API logs only the recipient and subject.
 
 ---
 
 ## WebSocket Notifications
 
-TaskForge uses Socket.IO for real-time notifications:
+Teamloom uses Socket.IO for real-time notifications:
 
 1. **Connection**: Client connects with JWT token in handshake auth
 2. **Rooms**: Users join `user:{id}` (personal) and `org:{orgId}` (team) rooms
@@ -285,43 +340,108 @@ TaskForge uses Socket.IO for real-time notifications:
 
 ---
 
+## Testing
+
+```bash
+cd backend
+npm test                      # Unit tests
+npm run lint:check
+npm run build
+
+cd ../frontend
+npm run type-check
+npm run lint
+npm run build
+```
+
+On Windows, one script checks everything, including a full Docker run with its own temporary data. Close the app and run `docker compose down` first:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+```
+
+GitHub Actions runs the backend lint, security audit, tests, build and Docker image on every push to `main`.
+
+---
+
+## Deployment
+
+The backend runs from the image that GitHub Actions publishes to GitHub Container Registry, behind nginx on port 80:
+
+```bash
+cp .env.production.example .env.production    # Fill in real values
+bash scripts/deploy.sh                        # Pulls the image, starts it, waits for the health check
+```
+
+- `scripts/rollback.sh` returns to an earlier version.
+- `docker-compose.prod.yml` starts its own PostgreSQL and Redis.
+- Add HTTPS in front of nginx before real use.
+- Host the frontend separately, for example on Vercel with `frontend` as the root directory. Set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SOCKET_URL` there to your API address.
+
+---
+
 ## API Endpoints
 
+All paths start with `/api/v1`. Import `backend/postman/Teamloom-API.postman_collection.json` into Postman to try them.
+
 ### Authentication
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/api/v1/auth/register` | Register new user |
-| POST | `/api/v1/auth/login` | Login |
-| POST | `/api/v1/auth/refresh` | Refresh tokens |
-| GET | `/api/v1/auth/me` | Get current user |
-| POST | `/api/v1/auth/logout` | Logout |
 
-### Organizations
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/api/v1/organizations` | Create organization |
-| GET | `/api/v1/organizations` | List user's orgs |
-| POST | `/api/v1/organizations/switch` | Switch active org |
-| GET | `/api/v1/organizations/current` | Get current org |
-| GET | `/api/v1/organizations/members` | List org members |
-| POST | `/api/v1/organizations/invites` | Create invite (admin) |
+| POST | `/auth/register` | Create an account |
+| POST | `/auth/verify-email` | Verify email with the emailed token |
+| POST | `/auth/resend-verification-email` | Send the verification email again |
+| POST | `/auth/login` | Log in |
+| POST | `/auth/refresh` | Get new tokens |
+| POST | `/auth/forgot-password` | Email a password reset link |
+| POST | `/auth/reset-password` | Set a new password |
+| GET, PATCH | `/auth/me` | Get or update your profile |
+| POST | `/auth/logout` | Log out |
 
-### Projects & Tasks
+### Organizations and invitations
+
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/api/v1/projects` | Create project |
-| GET | `/api/v1/projects` | List projects |
-| POST | `/api/v1/projects/{id}/tasks` | Create task |
-| GET | `/api/v1/tasks` | List all tasks |
-| PATCH | `/api/v1/tasks/{id}` | Update task |
+| GET, POST | `/organizations` | List yours or create one |
+| POST | `/organizations/switch` | Change the active organization |
+| GET | `/organizations/current` | Get the active organization |
+| GET | `/organizations/members` | List members |
+| GET, POST | `/organizations/invites` | List or send invites (sending: admin) |
+| POST | `/organizations/invites/{id}/resend` | Send an invite again (admin) |
+| GET | `/invitations/validate` | Check an invite token |
+| POST | `/invitations/accept` | Join with an invite token |
+
+### Projects, tasks and activity
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET, POST | `/projects` | List or create projects |
+| GET, PATCH, DELETE | `/projects/{id}` | Get, update or delete a project (delete: admin) |
+| GET, POST | `/projects/{id}/tasks` | List or create tasks in a project |
+| GET | `/tasks` | List all tasks, with filters |
+| GET, PATCH, DELETE | `/tasks/{id}` | Get, update or delete a task |
+| GET | `/activity` | Activity feed |
 
 ### Notifications
+
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/api/v1/notifications` | List notifications |
-| GET | `/api/v1/notifications/unread-count` | Get unread count |
-| POST | `/api/v1/notifications/{id}/read` | Mark as read |
-| POST | `/api/v1/notifications/read-all` | Mark all as read |
+| GET | `/notifications` | List notifications |
+| GET | `/notifications/unread-count` | Get unread count |
+| POST | `/notifications/{id}/read` | Mark as read |
+| POST | `/notifications/read-all` | Mark all as read |
+
+### Billing and health
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/billing/plans` | List plans |
+| GET | `/billing/subscription` | Current subscription |
+| GET | `/billing/entitlements`, `/billing/usage` | Plan limits and usage |
+| POST | `/billing/checkout-session` | Start a Stripe checkout (admin) |
+| POST | `/billing/portal-session` | Open the Stripe customer portal (admin) |
+| POST | `/billing/webhooks/stripe` | Stripe webhook |
+| GET | `/health` | Database and Redis health |
 
 ---
 
@@ -357,6 +477,14 @@ Client -> Next.js -> NestJS API
 
 ---
 
+## Known Limits
+
+- **Billing has no screens yet.** The Stripe backend works, but the "Upgrade Now" button does nothing and plan limits are not enforced.
+- **Test coverage is small.** Unit tests cover login token reuse and Stripe billing only.
+- **Internal names.** The database is called `taskforge`, the project's original name. Renaming it would disconnect existing data.
+
+---
+
 ## Contributing
 
 Contributions are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) before submitting a pull request.
@@ -367,4 +495,4 @@ See the [open issues](https://github.com/abhishek-k11/TaskPilot/issues) for a li
 
 ## License
 
-MIT
+[MIT](LICENSE). Based on [TaskForge](https://github.com/engmaryamameen/TaskForge) by engmaryamameen.

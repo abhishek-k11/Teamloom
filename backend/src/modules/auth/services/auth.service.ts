@@ -440,14 +440,8 @@ export class AuthService {
     return this.getMe(userId);
   }
 
+  /** Always succeeds, so it does not reveal whether the token was valid. */
   async logout(rawRefreshToken: string): Promise<void> {
-    try {
-      const token =
-        await this.tokenService.verifyRefreshToken(rawRefreshToken);
-      await this.tokenService.revokeRefreshToken(token.id);
-      this.logger.log(`User logged out, token ${token.id} revoked`);
-    } catch {
-      // Always succeed — no information leakage
-    }
+    await this.tokenService.endSession(rawRefreshToken);
   }
 }

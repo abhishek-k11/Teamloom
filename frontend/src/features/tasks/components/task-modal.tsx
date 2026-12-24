@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useCreateTask, useUpdateTask } from '@/features/tasks/hooks/useTasks';
-import { useOrgMembers } from '@/features/organizations/hooks/useOrganizations';
+import { useCreateTask, useDeleteTask, useUpdateTask } from '@/features/tasks/hooks/useTasks';
+import { useCurrentOrgRole, useOrgMembers } from '@/features/organizations/hooks/useOrganizations';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { useOptionalDashboardModals } from '@/components/layout/dashboard-modals-context';
 import { Modal } from '@/components/ui/modal';
@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Select } from '@/components/ui/select';
-import { TaskStatus, TaskPriority } from '@/types';
+import { useAuthStore } from '@/store/auth.store';
+import { Role, TaskStatus, TaskPriority } from '@/types';
 import type { Task } from '@/types';
 import { formatTaskStatus, formatTaskPriority } from '@/lib/utils';
 
@@ -30,8 +31,11 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
   const dashboardModals = useOptionalDashboardModals();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
+  const currentRole = useCurrentOrgRole();
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const { data: members } = useOrgMembers();
-  const { data: projectsData } = useProjects();
+  const { data: projectsData } = useProjects({ limit: 100 });
   const projects = projectsData?.data;
 
   const projectSelectOptions = useMemo(() => {
@@ -59,6 +63,7 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
   const [priority, setPriority] = useState<TaskPriority>(TaskPriority.MEDIUM);
   const [assignedTo, setAssignedTo] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -69,6 +74,7 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
       setPriority(task?.priority || TaskPriority.MEDIUM);
       setAssignedTo(task?.assignedTo || '');
       setDueDate(task?.dueDate || '');
+      setConfirmingDelete(false);
     }
   }, [isOpen, task, projectId, defaultStatus]);
 
@@ -83,11 +89,11 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
           id: task!.id,
           payload: {
             title: trimmedTitle,
-            description: description.trim() || undefined,
+            description: description.trim(),
             status,
             priority,
             assignedTo: assignedTo ? assignedTo : null,
-            dueDate: dueDate || undefined,
+            dueDate: dueDate || null,
           },
         },
         { onSuccess: () => onClose() },
@@ -111,8 +117,17 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
     }
   }
 
+  // Same rule as the API: admins, or whoever created the task
+  const canDelete =
+    !!task && (currentRole === Role.ADMIN || task.createdBy === currentUserId);
+
+  function handleDelete() {
+    if (!task) return;
+    deleteTask.mutate(task.id, { onSuccess: () => onClose() });
+  }
+
   const isPending = createTask.isPending || updateTask.isPending;
-  const error = createTask.error || updateTask.error;
+  const error = createTask.error || updateTask.error || deleteTask.error;
   const canSubmit = title.trim() && (isEdit || selectedProjectId);
 
   return (
@@ -123,6 +138,25 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
       size="lg"
       footer={
         <>
+          {canDelete &&
+            (confirmingDelete ? (
+              <Button
+                variant="danger"
+                className="mr-auto"
+                loading={deleteTask.isPending}
+                onClick={handleDelete}
+              >
+                Confirm delete
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                className="mr-auto text-danger-600 hover:bg-danger-50 hover:text-danger-700"
+                onClick={() => setConfirmingDelete(true)}
+              >
+                Delete task
+              </Button>
+            ))}
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button
             type="submit"
@@ -137,7 +171,7 @@ export function TaskModal({ isOpen, onClose, projectId, task, defaultStatus }: T
     >
       {error && (
         <div className="mb-4 rounded-lg bg-red-50 border border-red-100 p-3 text-sm text-red-700">
-          Failed to {isEdit ? 'update' : 'create'} task. Please try again.
+          Failed to {deleteTask.error ? 'delete' : isEdit ? 'update' : 'create'} task. Please try again.
         </div>
       )}
 

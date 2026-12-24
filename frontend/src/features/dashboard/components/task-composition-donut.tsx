@@ -7,7 +7,7 @@ import { buildStatusDistribution } from '@/features/dashboard/lib/chart-data';
 
 /** Aligned with Status mix: blue / amber / emerald */
 const KEY_COLORS: Record<string, string> = {
-  todo: '#2563eb',
+  todo: '#5158B6',
   in_progress: '#f59e0b',
   done: '#059669',
 };

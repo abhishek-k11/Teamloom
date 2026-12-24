@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -8,7 +8,10 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, hint, leftIcon, id, className = '', 'aria-invalid': ariaInvalidProp, ...props }, ref) => {
+  ({ label, error, hint, leftIcon, id: idProp, className = '', 'aria-invalid': ariaInvalidProp, ...props }, ref) => {
+    const autoId = useId();
+    const id = idProp ?? autoId;
+
     return (
       <div className="text-left">
         {label && (
@@ -58,7 +61,10 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, error, hint, id, className = '', 'aria-invalid': ariaInvalidProp, ...props }, ref) => {
+  ({ label, error, hint, id: idProp, className = '', 'aria-invalid': ariaInvalidProp, ...props }, ref) => {
+    const autoId = useId();
+    const id = idProp ?? autoId;
+
     return (
       <div>
         {label && (

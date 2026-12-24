@@ -10,7 +10,7 @@ import { IconBarChart } from '@/components/icons';
 const ROWS: { key: TaskPriority; label: string; bar: string }[] = [
   { key: TaskPriority.URGENT, label: 'Urgent', bar: 'bg-red-600 shadow-sm shadow-red-600/25' },
   { key: TaskPriority.HIGH, label: 'High', bar: 'bg-orange-600 shadow-sm shadow-orange-600/22' },
-  { key: TaskPriority.MEDIUM, label: 'Medium', bar: 'bg-indigo-500 shadow-sm shadow-indigo-500/20' },
+  { key: TaskPriority.MEDIUM, label: 'Medium', bar: 'bg-primary-400' },
   { key: TaskPriority.LOW, label: 'Low', bar: 'bg-slate-500 shadow-sm shadow-slate-500/15' },
 ];
 

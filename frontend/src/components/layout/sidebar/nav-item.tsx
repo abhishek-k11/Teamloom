@@ -60,8 +60,8 @@ export function NavItem({
           onClick={() => setExpanded(!expanded)}
           className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
             isActive
-              ? 'text-primary-700'
-              : 'text-neutral-600 hover:text-neutral-900'
+              ? 'bg-primary-50 text-primary-700'
+              : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
           }`}
         >
           <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-primary-600' : 'text-neutral-400'}`} />
@@ -113,7 +113,9 @@ export function NavItem({
       href={href}
       onClick={onClick}
       className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-200 ${
-        isActive ? 'font-semibold text-primary-700' : 'text-neutral-600 hover:text-neutral-900'
+        isActive
+          ? 'bg-primary-50 font-semibold text-primary-700'
+          : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
       }`}
     >
       <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-primary-600' : 'text-neutral-400'}`} />

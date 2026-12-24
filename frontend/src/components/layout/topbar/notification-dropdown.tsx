@@ -57,7 +57,7 @@ export function NotificationDropdown() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-96 rounded-xl border border-neutral-200 bg-white shadow-overlay animate-slide-down">
+        <div className="absolute right-0 z-50 mt-2 w-96 max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:mt-0 max-sm:w-auto rounded-xl border border-neutral-200 bg-white shadow-overlay animate-slide-down">
           <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-3.5">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-semibold text-neutral-900">Notifications</h3>

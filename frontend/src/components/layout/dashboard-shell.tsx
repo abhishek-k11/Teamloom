@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 import { CommandPalette } from '@/features/command/command-palette';
-import { useCommandPalette } from '@/features/command/use-command-palette';
+import {
+  useCommandPalette,
+  useCommandPaletteShortcuts,
+} from '@/features/command/use-command-palette';
 import { TaskModal } from '@/features/tasks/components/task-modal';
 import { CreateProjectModal } from '@/features/projects/components/create-project-modal';
 import { InviteMemberModal } from '@/features/organizations/components/invite-member-modal';
@@ -14,6 +17,7 @@ import { DashboardModalsContext } from '@/components/layout/dashboard-modals-con
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isOpen: paletteOpen, close: closePalette } = useCommandPalette();
+  useCommandPaletteShortcuts();
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);

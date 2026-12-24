@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useUIStore } from '@/store/ui.store';
+import { BrandMark } from '@/components/brand-mark';
 import { NavItem } from './nav-item';
 import { OrgSwitcher } from './org-switcher';
 import {
@@ -12,7 +13,6 @@ import {
   IconUsers,
   IconActivity,
   IconSettings,
-  IconBolt,
   IconSearch,
 } from '@/components/icons';
 import { useCommandPalette } from '@/features/command/use-command-palette';
@@ -101,11 +101,9 @@ export function Sidebar() {
       >
         {/* Logo */}
         <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 shadow-soft">
-            <IconBolt className="h-5 w-5 text-white" />
-          </div>
+          <BrandMark />
           <Link href="/" className="text-[17px] font-bold tracking-tight text-neutral-900">
-            TaskForge
+            Teamloom
           </Link>
         </div>
 
@@ -118,7 +116,7 @@ export function Sidebar() {
             <IconSearch className="h-4 w-4" />
             <span className="flex-1 text-left">Search...</span>
             <kbd className="hidden rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-neutral-400 sm:inline-block">
-              &#8984;K
+              Ctrl K
             </kbd>
           </button>
         </div>
@@ -132,7 +130,7 @@ export function Sidebar() {
         <nav className="flex-1 overflow-y-auto px-3 pt-1">
           {navigation.map((group) => (
             <div key={group.section} className="mb-2">
-              <p className="px-3 pb-1.5 pt-3 text-[10px] font-semibold uppercase tracking-widest text-neutral-400">
+              <p className="px-3 pb-1.5 pt-3 text-xs font-medium text-neutral-500">
                 {group.section}
               </p>
               <div className="space-y-0.5">
@@ -164,9 +162,9 @@ export function Sidebar() {
 
         {/* Footer */}
         <div className="shrink-0 border-t border-neutral-100 p-4">
-          <div className="rounded-xl bg-gradient-to-br from-primary-50 to-primary-100/50 p-3.5 border border-primary-200/50">
-            <p className="text-xs font-semibold text-primary-800">TaskForge Pro</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-primary-600/80">
+          <div className="rounded-xl bg-primary-50 p-3.5">
+            <p className="text-xs font-semibold text-primary-800">Teamloom Pro</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-primary-700">
               Unlock advanced analytics, automations, and more.
             </p>
             <button className="mt-2.5 w-full rounded-lg bg-primary-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-primary-700 cursor-pointer">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import {
   authApi,
@@ -8,10 +8,21 @@ import {
   type LoginPayload,
 } from '@/lib/api/auth.api';
 import { useAuthStore } from '@/store/auth.store';
+import { useNotificationStore } from '@/store/notification.store';
 import { disconnectSocket } from '@/lib/socket';
+
+/** Drop cached data so the next account on this browser never sees it. */
+function useClearUserData() {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.clear();
+    useNotificationStore.getState().clearNotifications();
+  };
+}
 
 /** Navigation and the live connection after login are owned by useSessionGuard('guest'); a second push here can hang on a blank page. */
 export function useLogin() {
+  const clearUserData = useClearUserData();
   const setAuth = useAuthStore((s) => s.setAuth);
 
   return useMutation({
@@ -20,6 +31,7 @@ export function useLogin() {
       const inner = data.data;
       if (!inner?.user || !inner.accessToken || !inner.refreshToken) return;
       const { user, accessToken, refreshToken } = inner;
+      clearUserData();
       setAuth(user, accessToken, refreshToken);
     },
   });
@@ -88,14 +100,16 @@ export function useResetPassword() {
 }
 
 export function useLogout() {
+  const clearUserData = useClearUserData();
   const router = useRouter();
   const logout = useAuthStore((s) => s.logout);
 
   return useMutation({
-    mutationFn: () => authApi.logout(),
+    mutationFn: () => authApi.logout(useAuthStore.getState().refreshToken),
     onSettled: () => {
       disconnectSocket();
       logout();
+      clearUserData();
       router.push('/login');
     },
   });

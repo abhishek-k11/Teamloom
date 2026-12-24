@@ -75,6 +75,14 @@ export class TokenService {
     this.logger.log(`Refresh token ${tokenId} revoked`);
   }
 
+  /** Sign out: end the session this token belongs to, even if it was renewed since. */
+  async endSession(rawToken: string): Promise<void> {
+    const token = await this.refreshTokenRepository.findByTokenHash(
+      this.hashToken(rawToken),
+    );
+    if (token) await this.revokeByFamily(token.familyId);
+  }
+
   async revokeAllForUser(userId: string): Promise<void> {
     await this.refreshTokenRepository.revokeAllForUser(userId);
     this.logger.log(`All refresh tokens revoked for user ${userId}`);

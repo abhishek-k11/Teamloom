@@ -102,7 +102,7 @@ export const authApi = {
       .catch(normalizeError);
   },
 
-  logout() {
-    return apiClient.post('/auth/logout').catch(normalizeError);
+  logout(refreshToken: string | null) {
+    return apiClient.post('/auth/logout', { refreshToken: refreshToken ?? '' }).catch(normalizeError);
   },
 };

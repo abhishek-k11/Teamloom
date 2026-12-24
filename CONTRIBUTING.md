@@ -1,6 +1,6 @@
-# Contributing to TaskForge
+# Contributing to Teamloom
 
-Thank you for your interest in contributing to TaskForge! This guide will help you get started.
+Thank you for your interest in contributing to Teamloom! This guide will help you get started.
 
 ## Getting Started
 

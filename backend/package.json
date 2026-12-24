@@ -1,7 +1,7 @@
 {
-  "name": "taskforge-backend",
+  "name": "teamloom-backend",
   "version": "0.1.0",
-  "description": "TaskForge — multi-tenant project management API",
+  "description": "Teamloom — multi-tenant project management API",
   "private": true,
   "scripts": {
     "build": "nest build",
@@ -23,7 +23,8 @@
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli",
     "migration:generate": "npm run typeorm -- migration:generate -d src/infrastructure/database/typeorm.config.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/infrastructure/database/typeorm.config.ts",
-    "migration:revert": "npm run typeorm -- migration:revert -d src/infrastructure/database/typeorm.config.ts"
+    "migration:revert": "npm run typeorm -- migration:revert -d src/infrastructure/database/typeorm.config.ts",
+    "seed:demo": "ts-node src/seed-demo.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.19",

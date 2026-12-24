@@ -10,9 +10,7 @@ export const authKeys = {
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
-  const setAuth = useAuthStore((s) => s.setAuth);
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const refreshToken = useAuthStore((s) => s.refreshToken);
+  const updateUser = useAuthStore((s) => s.updateUser);
 
   return useMutation({
     mutationFn: async (payload: UpdateProfilePayload) => {
@@ -21,9 +19,7 @@ export function useUpdateProfile() {
     },
     onSuccess: (body) => {
       const user = body?.data?.user;
-      if (user && accessToken && refreshToken) {
-        setAuth(user, accessToken, refreshToken);
-      }
+      if (user) updateUser(user);
       queryClient.invalidateQueries({ queryKey: authKeys.me });
     },
   });

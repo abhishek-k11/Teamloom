@@ -41,9 +41,12 @@ export default function ProjectDetailPage({
     return 'board';
   });
 
+  // The filters are only visible, and so only applied, in the table view
+  const hasFilters = viewMode === 'table' && !!(taskStatusFilter || taskPriorityFilter);
   const { data: tasksData, isLoading: tasksLoading } = useTasksByProject(id, {
-    status: taskStatusFilter || undefined,
-    priority: taskPriorityFilter || undefined,
+    limit: 100,
+    status: (hasFilters && taskStatusFilter) || undefined,
+    priority: (hasFilters && taskPriorityFilter) || undefined,
   });
 
   // Project edit/delete state
@@ -68,7 +71,7 @@ export default function ProjectDetailPage({
     const trimmed = editName.trim();
     if (!trimmed) return;
     updateProject.mutate(
-      { id, payload: { name: trimmed, description: editDescription.trim() || undefined } },
+      { id, payload: { name: trimmed, description: editDescription.trim() } },
       { onSuccess: () => setShowEditModal(false) },
     );
   }
@@ -141,9 +144,11 @@ export default function ProjectDetailPage({
             <Button variant="secondary" size="sm" className="cursor-pointer" onClick={openEditModal}>
               Edit
             </Button>
-            <Button variant="danger" size="sm" className="cursor-pointer" onClick={() => setShowDeleteConfirm(true)}>
-              Delete
-            </Button>
+            {currentRole === Role.ADMIN && (
+              <Button variant="danger" size="sm" className="cursor-pointer" onClick={() => setShowDeleteConfirm(true)}>
+                Delete
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -204,7 +209,13 @@ export default function ProjectDetailPage({
         <TaskBoard tasks={tasks} projectId={id} />
       )}
 
-      {!tasksLoading && !hasTasks && (
+      {!tasksLoading && !hasTasks && hasFilters && (
+        <div className="rounded-lg bg-white p-8 text-center shadow-soft">
+          <p className="text-sm text-neutral-500">No tasks match these filters.</p>
+        </div>
+      )}
+
+      {!tasksLoading && !hasTasks && !hasFilters && (
         <div className="rounded-lg bg-white p-8 text-center shadow-soft">
           <p className="text-sm text-neutral-500">No tasks in this project yet.</p>
           <button

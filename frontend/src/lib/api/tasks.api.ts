@@ -11,9 +11,10 @@ export interface CreateTaskPayload {
   dueDate?: string;
 }
 
-/** `assignedTo: null` clears assignee; omitted fields are unchanged. */
-export type UpdateTaskPayload = Omit<Partial<CreateTaskPayload>, 'assignedTo'> & {
+/** `null` (or an empty description) clears a field; omitted fields are unchanged. */
+export type UpdateTaskPayload = Omit<Partial<CreateTaskPayload>, 'assignedTo' | 'dueDate'> & {
   assignedTo?: string | null;
+  dueDate?: string | null;
 };
 
 export const tasksApi = {

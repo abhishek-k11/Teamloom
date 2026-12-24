@@ -40,6 +40,35 @@ function processQueue(error: unknown, token: string | null) {
   failedQueue = [];
 }
 
+/**
+ * Get a new access token. Tabs share one refresh token that works only once, so
+ * they take turns, and a tab first checks whether another one already renewed it.
+ */
+async function renewAccessToken(staleToken: string): Promise<string> {
+  const renew = async (): Promise<string> => {
+    await useAuthStore.persist.rehydrate();
+    const { accessToken, refreshToken, setTokens } = useAuthStore.getState();
+    if (accessToken && accessToken !== staleToken) return accessToken;
+
+    const { data } = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
+      refreshToken,
+    });
+    setTokens(data.data.accessToken, data.data.refreshToken);
+    return data.data.accessToken;
+  };
+
+  // navigator.locks exists only on HTTPS and localhost
+  return navigator.locks
+    ? navigator.locks.request('auth-refresh', renew)
+    : renew();
+}
+
+/** The server refused the refresh token, as opposed to being unreachable. */
+function isRejected(error: unknown): boolean {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return status === 400 || status === 401 || status === 403;
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -51,7 +80,7 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const { refreshToken, setTokens, logout } = useAuthStore.getState();
+    const { refreshToken, logout } = useAuthStore.getState();
     if (!refreshToken) {
       logout();
       return Promise.reject(error);
@@ -70,20 +99,16 @@ apiClient.interceptors.response.use(
     originalRequest._retry = true;
 
     try {
-      const { data } = await axios.post(
-        `${API_BASE_URL}/api/v1/auth/refresh`,
-        { refreshToken },
-      );
-      const newAccessToken = data.data.accessToken;
-      const newRefreshToken = data.data.refreshToken;
-      setTokens(newAccessToken, newRefreshToken);
+      // Compare with the token this request used; a parallel one may have renewed it.
+      const usedToken = String(originalRequest.headers.Authorization ?? '').replace('Bearer ', '');
+      const newAccessToken = await renewAccessToken(usedToken);
       updateSocketToken(newAccessToken);
       processQueue(null, newAccessToken);
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
       return apiClient(originalRequest);
     } catch (refreshError) {
       processQueue(refreshError, null);
-      logout();
+      if (isRejected(refreshError)) logout();
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;
