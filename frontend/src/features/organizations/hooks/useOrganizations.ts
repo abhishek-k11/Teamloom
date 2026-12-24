@@ -26,9 +26,13 @@ export function useOrganizations() {
 }
 
 export function useCurrentOrganization() {
+  const currentOrganizationId = useAuthStore((s) => s.currentOrganizationId);
+
   return useQuery({
     queryKey: orgKeys.current,
     queryFn: () => organizationsApi.getCurrent().then((r) => r.data.data!),
+    // A new account may have no workspace yet; the API rejects the request then.
+    enabled: !!currentOrganizationId,
   });
 }
 
