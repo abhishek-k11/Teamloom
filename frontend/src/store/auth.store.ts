@@ -70,7 +70,7 @@ export const useAuthStore = create<AuthState>()(
         }),
     }),
     {
-      name: 'taskforge-auth',
+      name: 'teamloom-auth',
       // Avoid hydrating during SSR / missing window; Providers calls persist.rehydrate() on the client.
       skipHydration: true,
       partialize: (state) => ({

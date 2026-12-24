@@ -6,7 +6,7 @@ x-backend-env: &backend-env
   DB_PORT: "5432"
   DB_USERNAME: postgres
   DB_PASSWORD: postgres
-  DB_NAME: taskforge
+  DB_NAME: teamloom
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   JWT_SECRET: docker-dev-secret-change-me-at-least-32-chars
@@ -22,7 +22,7 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: taskforge
+      POSTGRES_DB: teamloom
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
@@ -30,7 +30,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d taskforge"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d teamloom"]
       interval: 5s
       timeout: 3s
       retries: 5

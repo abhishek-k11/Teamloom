@@ -183,7 +183,7 @@ cd Teamloom
 docker compose up -d postgres redis
 ```
 
-Skip the last command if you run PostgreSQL and Redis yourself. In that case, create an empty database named `taskforge` (the default in `.env.example`).
+Skip the last command if you run PostgreSQL and Redis yourself. In that case, create an empty database named `teamloom` (the default in `.env.example`).
 
 ### 2. Start the backend
 
@@ -229,7 +229,7 @@ The password is public, so the command refuses to run in production.
 1. Open `http://localhost:3001/register` and sign up.
 2. Verify your email. If you have set up SMTP, use the link you receive. Without SMTP no email is sent, so mark local accounts as verified instead (development only), from the project folder:
    ```bash
-   docker compose exec postgres psql -U postgres -d taskforge -c "UPDATE users SET email_verified_at = now()"
+   docker compose exec postgres psql -U postgres -d teamloom -c "UPDATE users SET email_verified_at = now()"
    ```
 3. Log in, create a workspace if you don't have one yet, then add a project and tasks.
 
@@ -254,7 +254,7 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_USERNAME=postgres
 DB_PASSWORD=postgres
-DB_NAME=taskforge
+DB_NAME=teamloom
 
 # Redis
 REDIS_HOST=localhost
@@ -529,7 +529,6 @@ Client -> Next.js -> NestJS API
 
 - **No real payment has been made yet.** Billing is tested against a local stand-in for Stripe, so try it with a test key before taking real money.
 - **Test coverage is small.** Unit tests cover login token reuse, Stripe billing and plan limits only.
-- **Internal names.** The database is called `taskforge`, the project's original name. Renaming it would disconnect existing data.
 
 ---
 

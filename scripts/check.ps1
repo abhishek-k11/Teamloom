@@ -98,7 +98,7 @@ if ($dockerOk) {
             try {
                 $login = @{ email = 'check@example.com'; password = "Chk-$([guid]::NewGuid().ToString('N'))" }
                 [void](Api 'Post' '/auth/register' ($login + @{ firstName = 'Check'; lastName = 'User' }))
-                docker @composeArgs exec -T postgres psql -U postgres -d taskforge -c 'UPDATE users SET email_verified_at = now()' 2>&1 | Out-Null
+                docker @composeArgs exec -T postgres psql -U postgres -d teamloom -c 'UPDATE users SET email_verified_at = now()' 2>&1 | Out-Null
                 $token = (Api 'Post' '/auth/login' $login).data.accessToken
                 [void](Api 'Post' '/organizations' @{ name = 'Check' } $token)
                 $project = (Api 'Post' '/projects' @{ name = 'Check' } $token).data
