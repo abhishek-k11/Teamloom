@@ -37,7 +37,7 @@ Thank you for your interest in contributing to Teamloom! This guide will help yo
 
 ## Reporting Bugs
 
-Use the [bug report template](https://github.com/abhishek-k11/TaskPilot/issues/new?template=bug-report.md) and include:
+Use the [bug report template](https://github.com/abhishek-k11/Teamloom/issues/new?template=bug-report.md) and include:
 
 - Steps to reproduce
 - Expected vs actual behavior
@@ -46,7 +46,7 @@ Use the [bug report template](https://github.com/abhishek-k11/TaskPilot/issues/n
 
 ## Suggesting Features
 
-Use the [feature request template](https://github.com/abhishek-k11/TaskPilot/issues/new?template=feature-request.md) and describe:
+Use the [feature request template](https://github.com/abhishek-k11/Teamloom/issues/new?template=feature-request.md) and describe:
 
 - The problem you're trying to solve
 - Your proposed solution
@@ -54,11 +54,11 @@ Use the [feature request template](https://github.com/abhishek-k11/TaskPilot/iss
 
 ## Good First Issues
 
-Look for issues labeled [`good first issue`](https://github.com/abhishek-k11/TaskPilot/labels/good%20first%20issue) — these are great starting points for new contributors.
+Look for issues labeled [`good first issue`](https://github.com/abhishek-k11/Teamloom/labels/good%20first%20issue) — these are great starting points for new contributors.
 
 ## Questions?
 
-Open a [GitHub Discussion](https://github.com/abhishek-k11/TaskPilot/discussions) if you have questions or want to discuss an idea before implementing it.
+Open a [GitHub Discussion](https://github.com/abhishek-k11/Teamloom/discussions) if you have questions or want to discuss an idea before implementing it.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Teamloom — Multi-Tenant SaaS Project Management Platform
 
-[![CI Pipeline](https://github.com/abhishek-k11/TaskPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/abhishek-k11/TaskPilot/actions/workflows/ci.yml)
+[![CI Pipeline](https://github.com/abhishek-k11/Teamloom/actions/workflows/ci.yml/badge.svg)](https://github.com/abhishek-k11/Teamloom/actions/workflows/ci.yml)
 
 Teamloom is a SaaS project management platform built with **Next.js, NestJS, PostgreSQL, Redis, Socket.IO, Stripe, Docker, and CI/CD**.
 
@@ -172,8 +172,8 @@ Teamloom/
 ### 1. Clone and start the database
 
 ```bash
-git clone https://github.com/abhishek-k11/TaskPilot.git
-cd TaskPilot
+git clone https://github.com/abhishek-k11/Teamloom.git
+cd Teamloom
 docker compose up -d postgres redis
 ```
 
@@ -489,7 +489,7 @@ Client -> Next.js -> NestJS API
 
 Contributions are welcome! Please read the [Contributing Guide](CONTRIBUTING.md) before submitting a pull request.
 
-See the [open issues](https://github.com/abhishek-k11/TaskPilot/issues) for a list of known issues and planned features.
+See the [open issues](https://github.com/abhishek-k11/Teamloom/issues) for a list of known issues and planned features.
 
 ---
 
