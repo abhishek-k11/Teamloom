@@ -6,17 +6,27 @@ import { IBillingProvider } from '../interfaces/billing-provider.interface';
 @Injectable()
 export class StripeService implements IBillingProvider {
   private readonly logger = new Logger(StripeService.name);
-  private readonly stripe: InstanceType<typeof Stripe>;
+  private readonly client?: InstanceType<typeof Stripe>;
   private readonly webhookSecret: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.stripe = new Stripe(
-      this.configService.get<string>('billing.stripeSecretKey', ''),
+    // Stripe is optional: without a key the app still boots, billing calls fail.
+    const secretKey = this.configService.get<string>(
+      'billing.stripeSecretKey',
+      '',
     );
+    if (secretKey) this.client = new Stripe(secretKey);
     this.webhookSecret = this.configService.get<string>(
       'billing.stripeWebhookSecret',
       '',
     );
+  }
+
+  private get stripe(): InstanceType<typeof Stripe> {
+    if (!this.client) {
+      throw new Error('Stripe is not configured (STRIPE_SECRET_KEY is empty)');
+    }
+    return this.client;
   }
 
   async createCustomer(
