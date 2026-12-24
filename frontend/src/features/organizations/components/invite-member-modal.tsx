@@ -37,18 +37,20 @@ export function InviteMemberModal({ isOpen, onClose }: InviteMemberModalProps) {
   const [emailSent, setEmailSent] = useState<boolean | null>(null);
   const createInvite = useCreateInvite();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed) return;
 
-    const res = await createInvite.mutateAsync({
-      email: trimmed,
-      role,
-    });
-
-    setSentTo(trimmed);
-    setEmailSent(res.data.data?.emailSent ?? false);
+    createInvite.mutate(
+      { email: trimmed, role },
+      {
+        onSuccess: (res) => {
+          setSentTo(trimmed);
+          setEmailSent(res.data.data?.emailSent ?? false);
+        },
+      },
+    );
   }
 
   function handleClose() {
@@ -82,8 +84,8 @@ export function InviteMemberModal({ isOpen, onClose }: InviteMemberModalProps) {
               </>
             ) : (
               <>
-                We couldn&apos;t send email to <strong className="text-neutral-900">{sentTo}</strong> right now.
-                Check SMTP settings on the server. The invitation is still pending—you can see it in Team Members.
+                The invitation for <strong className="text-neutral-900">{sentTo}</strong> is saved, but no email was
+                sent. Set up email on the server (SMTP in the README), then use Resend email under Team members.
               </>
             )}
           </p>

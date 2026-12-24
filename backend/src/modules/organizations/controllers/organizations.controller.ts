@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Body, Param, ParseUUIDPipe } from '@nestjs/common';
 import { OrganizationsService } from '../services/organizations.service';
 import { InvitesService } from '../services/invites.service';
 import { MembershipsService } from '../services/memberships.service';
@@ -60,6 +60,17 @@ export class OrganizationsController {
   }
 
   @OrgScoped()
+  @Roles(Role.ADMIN)
+  @Delete('members/:userId')
+  async removeMember(
+    @CurrentUser() user: RequestContext,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    await this.membershipsService.removeMember(user, userId);
+    return { message: 'Member removed' };
+  }
+
+  @OrgScoped()
   @Roles(Role.ADMIN, Role.MEMBER)
   @Get('invites')
   async listInvites(@CurrentUser() user: RequestContext) {
@@ -75,6 +86,17 @@ export class OrganizationsController {
     @Body() dto: CreateInviteDto,
   ) {
     return this.invitesService.createInvite(user, dto);
+  }
+
+  @OrgScoped()
+  @Roles(Role.ADMIN)
+  @Delete('invites/:inviteId')
+  async cancelInvite(
+    @CurrentUser() user: RequestContext,
+    @Param('inviteId', ParseUUIDPipe) inviteId: string,
+  ) {
+    await this.invitesService.cancelInvite(user, inviteId);
+    return { message: 'Invite canceled' };
   }
 
   @OrgScoped()

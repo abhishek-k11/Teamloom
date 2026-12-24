@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { DataSource } from 'typeorm';
+import { DataSource, IsNull } from 'typeorm';
 import { randomBytes, createHash } from 'crypto';
 import { InvitesRepository } from '../repositories/invites.repository';
 import { MembershipsService } from './memberships.service';
@@ -51,6 +51,21 @@ export class InvitesService {
     const email = dto.email.trim().toLowerCase();
     const role = dto.role ?? Role.MEMBER;
 
+    const invitee = await this.usersService.findByEmail(email);
+    if (
+      invitee &&
+      (await this.membershipsService.getMembership(
+        invitee.id,
+        ctx.organizationId!,
+      ))
+    ) {
+      throw new AppError(
+        ErrorCodes.ALREADY_MEMBER,
+        'This person is already a member of this organization',
+        409,
+      );
+    }
+
     const existing = await this.invitesRepository.findActiveByEmailAndOrg(
       email,
       ctx.organizationId!,
@@ -97,14 +112,13 @@ export class InvitesService {
 
     let emailSent = false;
     try {
-      await this.mailService.sendInvitationEmail({
+      emailSent = await this.mailService.sendInvitationEmail({
         recipientEmail: email,
         organizationName: org?.name || 'your organization',
         inviterName: creator ? `${creator.firstName} ${creator.lastName}` : undefined,
         role,
         inviteToken: rawToken,
       });
-      emailSent = true;
     } catch (err) {
       this.logger.error(
         `Failed to send invite email: ${err instanceof Error ? err.message : err}`,
@@ -171,14 +185,13 @@ export class InvitesService {
 
     let emailSent = false;
     try {
-      await this.mailService.sendInvitationEmail({
+      emailSent = await this.mailService.sendInvitationEmail({
         recipientEmail: invite.email,
         organizationName: org?.name || 'your organization',
         inviterName: creator ? `${creator.firstName} ${creator.lastName}` : undefined,
         role: invite.role,
         inviteToken: rawToken,
       });
-      emailSent = true;
     } catch (err) {
       this.logger.error(
         `Failed to resend invite email: ${err instanceof Error ? err.message : err}`,
@@ -186,6 +199,27 @@ export class InvitesService {
     }
 
     return { emailSent };
+  }
+
+  /** The emailed link stops working at once, and the seat is free again. */
+  async cancelInvite(ctx: RequestContext, inviteId: string): Promise<void> {
+    const canceled = await this.invitesRepository.deleteUnused(
+      inviteId,
+      ctx.organizationId!,
+    );
+    if (!canceled) {
+      throw new AppError(ErrorCodes.INVITE_NOT_FOUND, 'Invite not found', 404);
+    }
+
+    this.logger.log(`Invite ${inviteId} canceled by ${ctx.userId}`);
+
+    this.eventEmitter.emit(EventType.INVITE_CANCELED, {
+      type: EventType.INVITE_CANCELED,
+      payload: { entityId: inviteId },
+      occurredAt: new Date(),
+      organizationId: ctx.organizationId!,
+      triggeredBy: ctx.userId,
+    } satisfies DomainEvent);
   }
 
   async validateInvite(rawToken: string) {
@@ -248,18 +282,27 @@ export class InvitesService {
         );
       }
 
+      // Claims the invite, so it cannot be canceled or used twice meanwhile
+      const claimed = await manager.update(
+        Invite,
+        { id: invite.id, usedAt: IsNull() },
+        { usedAt: new Date() },
+      );
+      if (!claimed.affected) {
+        throw new AppError(
+          ErrorCodes.INVITE_NOT_FOUND,
+          'Invalid, expired, or already used invite token',
+          400,
+        );
+      }
+
       const newMembership = manager.create(Membership, {
         userId,
         organizationId: invite.organizationId,
         role: invite.role,
       });
 
-      const saved = await manager.save(newMembership);
-
-      // Mark invite as used within the same transaction
-      await manager.update(Invite, invite.id, { usedAt: new Date() });
-
-      return saved;
+      return manager.save(newMembership);
     });
 
     this.logger.log(

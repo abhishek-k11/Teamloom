@@ -449,8 +449,10 @@ All paths start with `/api/v1`. Import `backend/postman/Teamloom-API.postman_col
 | POST      | `/organizations/switch`              | Change the active organization        |
 | GET       | `/organizations/current`             | Get the active organization           |
 | GET       | `/organizations/members`             | List members                          |
+| DELETE | `/organizations/members/{userId}` | Remove a member (admin) |
 | GET, POST | `/organizations/invites`             | List or send invites (sending: admin) |
 | POST      | `/organizations/invites/{id}/resend` | Send an invite again (admin)          |
+| DELETE | `/organizations/invites/{id}` | Cancel an invite (admin) |
 | GET       | `/invitations/validate`              | Check an invite token                 |
 | POST      | `/invitations/accept`                | Join with an invite token             |
 

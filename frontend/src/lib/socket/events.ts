@@ -18,6 +18,7 @@ export const SocketEvents = {
   // Members
   MEMBER_INVITED: EventType.MEMBER_INVITED,
   MEMBER_JOINED: EventType.MEMBER_JOINED,
+  MEMBER_REMOVED: EventType.MEMBER_REMOVED,
 
   // Billing
   SUBSCRIPTION_CREATED: EventType.SUBSCRIPTION_CREATED,

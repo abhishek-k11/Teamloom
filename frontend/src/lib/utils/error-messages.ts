@@ -16,6 +16,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOT_A_MEMBER: 'You are not a member of this organization.',
   INSUFFICIENT_ROLE: 'You don\u2019t have permission for this action.',
 
+  CANNOT_REMOVE_SELF: 'You can\u2019t remove yourself.',
+
   // Projects
   PROJECT_NOT_FOUND: 'This project no longer exists.',
 

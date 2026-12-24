@@ -59,14 +59,15 @@ export class MailService {
     }
   }
 
-  async sendInvitationEmail(data: InvitationEmailData): Promise<void> {
+  /** Resolves to false when email is not set up, so callers do not claim it was sent. */
+  async sendInvitationEmail(data: InvitationEmailData): Promise<boolean> {
     const inviteUrl = `${this.frontendUrl}/invite/${data.inviteToken}`;
     const { html, text } = invitationTemplate({
       ...data,
       inviteUrl,
     });
 
-    await this.send({
+    return this.send({
       to: data.recipientEmail,
       subject: `You've been invited to ${data.organizationName} on Teamloom`,
       html,
@@ -123,12 +124,12 @@ export class MailService {
     subject: string;
     html: string;
     text: string;
-  }): Promise<void> {
+  }): Promise<boolean> {
     try {
       if (!this.enabled) {
         this.logger.log(`[Email Preview] To: ${options.to} | Subject: ${options.subject}`);
         this.logger.debug(`[Email Text] ${options.text}`);
-        return;
+        return false;
       }
 
       await this.transporter.sendMail({
@@ -137,6 +138,7 @@ export class MailService {
       });
 
       this.logger.log(`Email sent to ${options.to}: ${options.subject}`);
+      return true;
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
       this.logger.error(`Failed to send email to ${options.to}: ${err.message}`, err.stack);

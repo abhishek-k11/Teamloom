@@ -130,6 +130,35 @@ export function useResendInvite() {
   });
 }
 
+export function useCancelInvite() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (inviteId: string) => organizationsApi.cancelInvite(inviteId),
+    // Also after an error: someone may have accepted or canceled it meanwhile
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: orgKeys.invites });
+      queryClient.invalidateQueries({ queryKey: orgKeys.members });
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
+    },
+  });
+}
+
+export function useRemoveMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => organizationsApi.removeMember(userId),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: orgKeys.members });
+      queryClient.invalidateQueries({ queryKey: ['billing'] });
+      // Their tasks become unassigned
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['activity'] });
+    },
+  });
+}
+
 export function useAcceptInvite() {
   const queryClient = useQueryClient();
 

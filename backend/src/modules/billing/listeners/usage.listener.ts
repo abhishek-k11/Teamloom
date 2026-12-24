@@ -34,6 +34,13 @@ export class UsageListener {
     });
   }
 
+  @OnEvent('member.removed')
+  async onMemberRemoved(event: DomainEvent) {
+    await this.safeUpdate(event.organizationId, async () => {
+      await this.usageService.decrementMembers(event.organizationId);
+    });
+  }
+
   @OnEvent('task.created')
   async onTaskCreated(event: DomainEvent) {
     await this.safeUpdate(event.organizationId, async () => {

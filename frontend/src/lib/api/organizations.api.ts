@@ -38,6 +38,12 @@ export const organizationsApi = {
       .catch(normalizeError);
   },
 
+  removeMember(userId: string) {
+    return apiClient.delete<ApiResponse<{ message: string }>>(
+      `/organizations/members/${userId}`,
+    ).catch(normalizeError);
+  },
+
   listPendingInvites() {
     return apiClient.get<ApiResponse<PendingInvite[]>>('/organizations/invites')
       .catch(normalizeError);
@@ -53,6 +59,12 @@ export const organizationsApi = {
   resendInvite(inviteId: string) {
     return apiClient.post<ApiResponse<{ emailSent: boolean }>>(
       `/organizations/invites/${inviteId}/resend`,
+    ).catch(normalizeError);
+  },
+
+  cancelInvite(inviteId: string) {
+    return apiClient.delete<ApiResponse<{ message: string }>>(
+      `/organizations/invites/${inviteId}`,
     ).catch(normalizeError);
   },
 

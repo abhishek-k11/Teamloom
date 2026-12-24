@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { randomUUID } from 'crypto';
+import { EventType } from '../../../shared/enums';
 import { DomainEvent } from '../../../shared/interfaces/domain-event.interface';
 import { RealtimeService } from '../services/realtime.service';
 import { RealtimeEvent } from '../types/realtime-event.interface';
@@ -25,6 +26,13 @@ export class RealtimeListener {
   @OnEvent('member.*')
   handleMemberEvent(event: DomainEvent) {
     this.forwardIfAllowed(event);
+    // After the broadcast, so their open page learns why it lost access
+    if (event.type === EventType.MEMBER_REMOVED && event.organizationId) {
+      this.realtimeService.removeUserFromOrg(
+        event.payload.userId,
+        event.organizationId,
+      );
+    }
   }
 
   private forwardIfAllowed(event: DomainEvent): void {

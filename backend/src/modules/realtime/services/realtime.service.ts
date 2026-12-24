@@ -25,6 +25,11 @@ export class RealtimeService {
     );
   }
 
+  /** Stops a removed member's open pages from hearing about the workspace. */
+  removeUserFromOrg(userId: string, orgId: string): void {
+    this.server?.in(`user:${userId}`).socketsLeave(`org:${orgId}`);
+  }
+
   broadcastToUser(
     userId: string,
     eventName: string,

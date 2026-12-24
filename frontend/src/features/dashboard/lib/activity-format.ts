@@ -22,6 +22,7 @@ export function formatActivityLine(activity: Activity, actorDisplayName: string)
     snapshot?: Snapshot;
     changes?: Partial<{ status: string; title: string }>;
     email?: string;
+    name?: string;
   };
 
   const snap = payload.snapshot;
@@ -53,6 +54,10 @@ export function formatActivityLine(activity: Activity, actorDisplayName: string)
       return projectName ? `${actorDisplayName} removed "${projectName}"` : `${actorDisplayName} removed a project`;
     case EventType.MEMBER_JOINED:
       return `${actorDisplayName} joined the workspace`;
+    case EventType.MEMBER_REMOVED:
+      return `${actorDisplayName} removed ${payload.name ?? 'a member'} from the workspace`;
+    case EventType.INVITE_CANCELED:
+      return `${actorDisplayName} canceled an invitation`;
     case EventType.INVITE_CREATED: {
       const email = payload.email;
       return email

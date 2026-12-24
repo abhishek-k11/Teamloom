@@ -9,14 +9,18 @@ import {
   useCurrentOrgRole,
   usePendingInvites,
   useResendInvite,
+  useCancelInvite,
+  useRemoveMember,
 } from '@/features/organizations/hooks/useOrganizations';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { CreateOrgModal } from '@/features/organizations/components/create-org-modal';
 import { InviteMemberModal } from '@/features/organizations/components/invite-member-modal';
 import { OrganizationOverviewCard } from '@/features/organizations/components/organization-overview-card';
+import { ConfirmRemovalModal } from '@/features/organizations/components/confirm-removal-modal';
+import { useToast } from '@/components/toast/toast-provider';
 import { Role } from '@/types';
-import { formatDate, formatRelative } from '@/lib/utils';
+import { formatDate, formatRelative, getErrorMessage } from '@/lib/utils';
 import { ErrorState } from '@/components/ui/error-state';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
@@ -43,6 +47,39 @@ export default function OrganizationsPage() {
   const switchOrg = useSwitchOrganization();
   const currentRole = useCurrentOrgRole();
   const resendInvite = useResendInvite();
+
+  const cancelInvite = useCancelInvite();
+  const removeMember = useRemoveMember();
+  const toast = useToast();
+  const [removal, setRemoval] = useState<{ kind: 'member' | 'invite'; id: string; name: string } | null>(null);
+
+  function handleResend(inviteId: string, email: string) {
+    resendInvite.mutate(inviteId, {
+      onSuccess: (res) =>
+        res.data.data?.emailSent
+          ? toast.success({ title: 'Invitation sent again', description: `We emailed ${email}.` })
+          : toast.warning({
+              title: 'Email not sent',
+              description: 'Email is not set up on this server, or it is not working right now.',
+            }),
+      onError: (error) => toast.error({ title: "Couldn't resend", description: getErrorMessage(error) }),
+    });
+  }
+
+  function handleRemoval() {
+    if (!removal) return;
+    const { kind, id, name } = removal;
+    const mutation = kind === 'member' ? removeMember : cancelInvite;
+    mutation.mutate(id, {
+      onSuccess: () =>
+        toast.success({
+          title: kind === 'member' ? `${name} was removed` : 'Invitation canceled',
+        }),
+      onError: (error) =>
+        toast.error({ title: "That didn't work", description: getErrorMessage(error) }),
+      onSettled: () => setRemoval(null),
+    });
+  }
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -201,10 +238,22 @@ export default function OrganizationsPage() {
                           disabled={
                             resendInvite.isPending && resendInvite.variables === inv.id
                           }
-                          onClick={() => resendInvite.mutate(inv.id)}
+                          onClick={() => handleResend(inv.id, inv.email!)}
                           className="whitespace-nowrap"
                         >
                           Resend email
+                        </Button>
+                      )}
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          aria-label={`Cancel invitation for ${inv.email ?? 'this person'}`}
+                          onClick={() =>
+                            setRemoval({ kind: 'invite', id: inv.id, name: inv.email ?? 'this person' })
+                          }
+                        >
+                          Cancel
                         </Button>
                       )}
                     </div>
@@ -252,6 +301,24 @@ export default function OrganizationsPage() {
                       <Badge variant={member.role === Role.ADMIN ? 'admin' : 'member'}>
                         {member.role}
                       </Badge>
+                      {isAdmin && member.userId !== currentUserId && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          aria-label={`Remove ${member.user?.firstName ?? 'member'}`}
+                          onClick={() =>
+                            setRemoval({
+                              kind: 'member',
+                              id: member.userId,
+                              name: member.user
+                                ? `${member.user.firstName} ${member.user.lastName}`
+                                : 'this member',
+                            })
+                          }
+                        >
+                          Remove
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -260,6 +327,12 @@ export default function OrganizationsPage() {
         </div>
       )}
 
+      <ConfirmRemovalModal
+        removal={removal}
+        loading={removeMember.isPending || cancelInvite.isPending}
+        onClose={() => setRemoval(null)}
+        onConfirm={handleRemoval}
+      />
       <CreateOrgModal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} />
       <InviteMemberModal isOpen={showInviteModal} onClose={() => setShowInviteModal(false)} />
     </div>

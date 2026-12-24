@@ -66,6 +66,15 @@ export class InvitesRepository {
     });
   }
 
+  async deleteUnused(id: string, organizationId: string): Promise<boolean> {
+    const result = await this.repo.delete({
+      id,
+      organizationId,
+      usedAt: IsNull(),
+    });
+    return !!result.affected;
+  }
+
   async updateInviteToken(
     id: string,
     data: { tokenHash: string; expiresAt: Date },

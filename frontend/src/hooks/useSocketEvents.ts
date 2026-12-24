@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { authApi } from '@/lib/api/auth.api';
 import { getSocket } from '@/lib/socket';
 import { SocketEvents } from '@/lib/socket/events';
 import { useAuthStore } from '@/store/auth.store';
@@ -122,6 +123,20 @@ export function useSocketEvents() {
           queryClient.invalidateQueries({ queryKey: billingKeys.all });
           break;
 
+        case SocketEvents.MEMBER_REMOVED:
+          if (event.data?.userId === currentUserId) {
+            // Start fresh in another workspace, or with none
+            void authApi.me().then((res) => {
+              useAuthStore.getState().updateUser(res.data.data!.user);
+              window.location.assign('/');
+            });
+            return;
+          }
+          queryClient.invalidateQueries({ queryKey: orgKeys.members });
+          queryClient.invalidateQueries({ queryKey: billingKeys.all });
+          queryClient.invalidateQueries({ queryKey: taskKeys.all });
+          break;
+
         case SocketEvents.SUBSCRIPTION_CREATED:
         case SocketEvents.SUBSCRIPTION_UPDATED:
         case SocketEvents.SUBSCRIPTION_CANCELED:
@@ -188,6 +203,8 @@ function getEventMessage(event: RealtimeEvent): string | null {
       return 'Project deleted';
     case SocketEvents.MEMBER_JOINED:
       return 'New member joined';
+    case SocketEvents.MEMBER_REMOVED:
+      return 'A member was removed';
     case SocketEvents.MEMBER_INVITED:
       return 'New member invited';
     default:

@@ -85,6 +85,10 @@ export function formatActivityLine(
         ? 'You joined the workspace'
         : `${joiner} joined the workspace`;
     }
+    case EventType.MEMBER_REMOVED:
+      return `${subject} removed ${typeof p.name === 'string' ? p.name : 'a member'} from the workspace`;
+    case EventType.INVITE_CANCELED:
+      return `${subject} canceled an invitation`;
     case EventType.INVITE_CREATED:
       return `${subject} sent an invitation`;
     default:
